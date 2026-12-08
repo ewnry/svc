@@ -12,3 +12,10 @@
 Device debug-build transition stress test: Glassy median frame duration improved from about 34 ms to 20 ms; p95 from about 71 ms to 50 ms. Material median about 10 ms. This is not a stable 60 FPS guarantee or an isolated benchmark.
 
 On-device checks passed: default-network and LTE multi-site internet probes, notification refresh/actions/disconnect, switch to another reachable live server, simulated network-change recovery. Earlier RF routing test confirmed Russian-site direct traffic and different proxy egress for an external-IP endpoint. Physical Wi-Fi/LTE handover and all operator restrictions are not comprehensively verified.
+
+
+## Optimized release APK
+
+30,706,863 bytes (30.7 MB), down from 120,212,004 bytes (74.5% smaller). R8 code shrinking, resource shrinking, compressed DEX and native libraries. AGP 8.10.1 for Kotlin 2.2 compatibility. Same preview signing certificate for in-place upgrades; application is not debuggable. No private signing keys are included.
+
+PackagedReleaseRunner passed on the installed optimized APK: native VPN startup, HTTPS health delay, notification check and disconnect. Use this framework-only runner for minified APKs; the other instrumentation runners exercise internal APIs in debug builds.

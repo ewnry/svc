@@ -37,7 +37,7 @@
 
 ## Быстрый старт
 
-1. Установите APK из [Releases](https://github.com/ewnry/svc/releases).
+1. Установите **SVC-0.3.1-release.apk** (около 31 МБ) из [Releases](https://github.com/ewnry/svc/releases).
 2. Откройте «Серверы», нажмите **+** и добавьте подписку ссылкой или QR.
 3. Выберите сервер и режим маршрутизации.
 4. Нажмите кнопку подключения и подтвердите системный запрос Android.
@@ -53,8 +53,10 @@ JDK 21, Android SDK 35, Gradle 8.11.1. Укажите SDK через `ANDROID_HO
 
 ```powershell
 powershell -File scripts/Get-Core.ps1
-gradle -p android :app:assembleDebug
+gradle -p android :app:assembleRelease
 ```
+
+Release включает R8, удаление неиспользуемых ресурсов и сжатую упаковку. Для совместимости с установленной preview-версией используется существующий локальный ключ подписи; приватные ключи в репозиторий не входят. Независимые сборки будут иметь свою подпись.
 
 `Get-Core.ps1` загружает закреплённый AAR AndroidLibXrayLite и проверяет SHA-256. Файл ядра не хранится в Git. Подписки, ключи серверов и данные телефона не включены в репозиторий.
 

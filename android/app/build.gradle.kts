@@ -2,8 +2,19 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
  namespace = "dev.mobilevpn.preview"
  compileSdk = 35
+ testBuildType = providers.gradleProperty("svcTestBuildType").getOrElse("debug")
  defaultConfig { applicationId = "dev.mobilevpn.preview"; minSdk = 33; targetSdk = 35; versionCode = 4; versionName = "0.3.1"; testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
  buildFeatures { compose = true }
+ buildTypes {
+  getByName("release") {
+   isMinifyEnabled = true
+   isShrinkResources = true
+   // Keep updates compatible with the already distributed preview installation.
+   signingConfig = signingConfigs.getByName("debug")
+   proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+  }
+ }
+ packaging { jniLibs { useLegacyPackaging = true }; dex { useLegacyPackaging = true } }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
 }
