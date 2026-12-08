@@ -1,13 +1,21 @@
 {
-  "versionCode": 8,
-  "versionName": "0.4.1",
+  "versionCode": 9,
+  "versionName": "0.5.0",
   "changelog": [
-    "Уточнения Root, GET, HEAD и DoH оформлены отдельными бейджами в пунктах выбора."
+    "Три готовых главных экрана Material и два Glassy.",
+    "Полноценные превью стилей и упрощённый выбор оформления.",
+    "Удобная карточка сервера над навигацией во всех стилях.",
+    "Отдельный выбор главного экрана для Material и Glassy.",
+    "Бейдж «Запасной» у Google в проверке серверов."
   ],
   "changelogEn": [
-    "Root, GET, HEAD and DoH qualifiers are displayed as separate badges in selection menus."
+    "Three curated Material home screens and two Glassy layouts.",
+    "Full screen previews and simpler style selection.",
+    "Server selection above navigation in every layout.",
+    "Separate home style choices for Material and Glassy.",
+    "Fallback badge for the alternate Google check endpoint."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.4.1-preview/SVC-0.4.1-release.apk",
-  "sha256": "b57921d2e3b90c3a7c9abff6a35c267ceba6dd04b9bf39738cd23d73f39a782d",
-  "size": 30747054
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.5.0-preview/SVC-0.5.0-release.apk",
+  "sha256": "ce6d6664612b74da2f2b45eb19801e56f82c8dfd82b8744cfdf7c33d334e547b",
+  "size": 30759502
 }
