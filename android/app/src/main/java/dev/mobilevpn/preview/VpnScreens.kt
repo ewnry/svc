@@ -254,7 +254,7 @@ import androidx.compose.ui.unit.*
     "controls"->VpnControlSettings(store)
     "probe"->ProbeSettings(store)
     "appearance"->RpcAppearance(store){message("open:$it")}
-    "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}}}
+    "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}};GroupCaption("Дополнительно");RoutingIpSettings(store)}
     "connection"->Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Стандартное подключение Android");Sep();ChoiceRow("Скрытый · Root",store.backend=="Root",{store.text("backend","Root")},"Без системного VPN-подключения")}
     "dns"->{Panel{listOf("Автоматически","Cloudflare · DoH","Google · DoH","Свой DNS").forEachIndexed{i,label->if(i>0)Sep();ChoiceRow(label,store.dns==label,{if(label=="Свой DNS"){dnsInput=store.dnsAddress;dnsEditor=true}else store.text("dns",label)})}};if(store.dns=="Свой DNS")SettingRow("Адрес DNS",value=store.dnsAddress.ifBlank{"Не задан"},onClick={dnsInput=store.dnsAddress;dnsEditor=true})}
     "rules"->RulesPage(store){message("services")}

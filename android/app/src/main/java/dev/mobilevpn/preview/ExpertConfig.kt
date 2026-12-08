@@ -34,14 +34,16 @@ object ExpertConfig{
   }
  }
  fun network(config:JSONObject,store:UiStore,blockTag:String){
-  if(!store.expert)return
+  val blockIpv6=Ipv6Policy.blocked(store);val blockIpv4=Ipv6Policy.ipv4Blocked(store)
+  if(!store.expert&&!blockIpv6&&!blockIpv4)return
   val dns=config.optJSONObject("dns")?:JSONObject().put("servers",JSONArray().put("https://1.1.1.1/dns-query"))
-  val query=store.preference("expertDnsQuery","UseIP");require(query in listOf("UseIP","UseIPv4","UseIPv6"))
-  dns.put("queryStrategy",if(flag(store,"expertBlockIPv6"))"UseIPv4"else query)
-  dns.put("disableCache",!flag(store,"expertDnsCache",true));dns.put("disableFallback",!flag(store,"expertDnsFallback",true));config.put("dns",dns)
-  val routing=config.getJSONObject("routing");val strategy=store.preference("expertDomainStrategy","IPIfNonMatch");require(strategy in listOf("AsIs","IPIfNonMatch","IPOnDemand"));routing.put("domainStrategy",strategy)
-  if(flag(store,"expertBlockIPv6")){
-   val original=routing.getJSONArray("rules");val rules=JSONArray().put(JSONObject().put("type","field").put("ip",JSONArray().put("::/0")).put("outboundTag",blockTag))
+  val query=if(store.expert)store.preference("expertDnsQuery","UseIP")else"UseIP";require(query in listOf("UseIP","UseIPv4","UseIPv6"))
+  dns.put("queryStrategy",if(blockIpv6)"UseIPv4"else if(blockIpv4)"UseIPv6"else query)
+  if(blockIpv6||blockIpv4){val servers=dns.optJSONArray("servers");if(servers!=null)for(i in 0 until servers.length())servers.optJSONObject(i)?.put("queryStrategy",if(blockIpv6)"UseIPv4"else"UseIPv6")}
+  if(store.expert){dns.put("disableCache",!flag(store,"expertDnsCache",true));dns.put("disableFallback",!flag(store,"expertDnsFallback",true))};config.put("dns",dns)
+  val routing=config.getJSONObject("routing");val strategy=if(store.expert)store.preference("expertDomainStrategy","IPIfNonMatch")else routing.optString("domainStrategy","IPIfNonMatch");require(strategy in listOf("AsIs","IPIfNonMatch","IPOnDemand"));routing.put("domainStrategy",strategy)
+  if(blockIpv6||blockIpv4){
+   val original=routing.getJSONArray("rules");val rules=JSONArray().put(JSONObject().put("type","field").put("ip",JSONArray().put(if(blockIpv6)"::/0"else"0.0.0.0/0")).put("inboundTag",JSONArray().put("svc-tun")).put("port","0-52,54-65535").put("outboundTag",blockTag))
    for(i in 0 until original.length())rules.put(original.get(i));routing.put("rules",rules)
   }
   config.getJSONArray("inbounds").optJSONObject(0)?.optJSONObject("sniffing")?.put("enabled",flag(store,"expertSniffing",true))

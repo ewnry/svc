@@ -626,5 +626,7 @@
   "Остаток трафика": "Remaining traffic",
   "Срок с момента добавления или продления": "Time since the subscription was added or renewed",
   "Потрачено {0} из {1}": "Used {0} of {1}",
-  "Лимит трафика: {0}": "Traffic allowance: {0}"
+  "Лимит трафика: {0}": "Traffic allowance: {0}",
+  "Разрешён": "Allowed",
+  "Запрещён": "Blocked"
 }

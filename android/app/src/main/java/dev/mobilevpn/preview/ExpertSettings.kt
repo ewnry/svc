@@ -42,7 +42,7 @@ import androidx.compose.material.icons.outlined.*
    Panel{value("expertDomainStrategy","Стратегия доменов","IPIfNonMatch");Sep();flag("expertSniffing","Определять домены",true)}
    Txt("Профиль применяется в режиме «Обход РФ».",size=12,secondary=true,maxLines=2)
   }
-  "advanced/connection"->{Panel{value("expertMtu","MTU","1500");Sep();flag("expertBlockIPv6","Отключить IPv6");Sep();flag("expertCheckOnConnect","Проверять интернет при подключении",true)};Txt("При отключении IPv6 его трафик блокируется внутри VPN.",size=12,secondary=true,maxLines=3)}
+  "advanced/connection"->{Panel{value("expertMtu","MTU","1500");Sep();flag("expertCheckOnConnect","Проверять интернет при подключении",true)}}
   "advanced/dns"->{
    Panel{SettingRow("DNS остальных режимов",value=store.dns,onClick={open("dns")});Sep();value("expertDnsQuery","Тип адресов","UseIP");Sep();flag("expertDnsCache","Кэш DNS",true);Sep();flag("expertDnsFallback","Запасные DNS",true)}
    GroupCaption("DNS ПРОФИЛЯ ОБХОДА РФ")

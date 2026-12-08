@@ -105,16 +105,7 @@ val Inter=GlassFont
 @Composable fun Sep(){HorizontalDivider(Modifier.padding(start=16.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))}
 
 @Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit){
- if(!LocalLook.current.glass){Switch(checked,onChange);return}
- val source=LocalSource.current;val look=LocalLook.current;val latest by rememberUpdatedState(checked);val callback by rememberUpdatedState(onChange)
- var raw by remember{mutableStateOf<Float?>(null)};val position by animateFloatAsState(if(checked)1f else 0f,if(look.reduced)snap()else spring(.85f,550f),label="toggle")
- val expanded by animateFloatAsState(if(raw!=null)1f else 0f,spring(.9f,500f),label="toggle grip")
- val travel=with(LocalDensity.current){27.dp.toPx()}
- Box(Modifier.size(72.dp,48.dp).semantics{role=Role.Switch;stateDescription=if(checked)"Включено" else "Выключено";onClick{callback(!latest);true}}.pointerInput(travel){awaitEachGesture{val down=awaitFirstDown();var dragging=false;val initial=if(latest)1f else 0f;while(true){val p=awaitPointerEvent().changes.firstOrNull{it.id==down.id}?:break;val dx=p.position.x-down.position.x;if(abs(dx)>viewConfiguration.touchSlop){dragging=true;raw=(initial+dx/travel).coerceIn(0f,1f);p.consume()};if(!p.pressed){if(dragging){callback((raw?:initial)>.5f)}else callback(!latest);raw=null;break}}}},contentAlignment=Alignment.Center){
-  Box(Modifier.size(62.dp,31.dp).background(lerp(MaterialTheme.colorScheme.onSurface.copy(alpha=.18f),Color(0xFF34C66A),raw?:position),CircleShape))
-  val surface=if(source==null)Modifier.background(Color.White,CircleShape)else Modifier.drawBackdrop(source,{CircleShape},effects={blur(3.dp.toPx());lens(6.dp.toPx(),(5+10*expanded).dp.toPx(),chromaticAberration=false)},highlight={Highlight.Default.copy(width=1.dp,alpha=.9f)},onDrawSurface={drawRect(Color.White.copy(alpha=.72f-.25f*expanded))})
-  Box(Modifier.align(Alignment.CenterStart).padding(start=7.dp).offset{IntOffset(((raw?:position)*travel).roundToInt(),0)}.size(31.dp,27.dp).graphicsLayer{scaleX=1f+.2f*expanded;scaleY=1f+.12f*expanded}.then(surface))
- }
+ if(LocalLook.current.glass)GSwitch(checked,onChange)else Switch(checked,onChange)
 }
 
 @Composable fun BottomNav(tab:Int,onChoose:(Int)->Unit){

@@ -1,14 +1,18 @@
 {
-  "versionCode": 13,
-  "versionName": "0.6.2",
+  "versionCode": 14,
+  "versionName": "0.6.3",
   "changelog": [
-    "Раздел «О приложении» со ссылками на Telegram @altwinnery и GitHub ewnry/svc.",
-    "Полоса оставшегося трафика или срока подписки вместо лишней подсказки.",
-    "Автоматический выбор единиц трафика: ГБ, ТБ и выше."
+    "Исправлен ERR_CONNECTION_CLOSED в обходе РФ на Wi-Fi без прямого IPv6.",
+    "Добавлены переключатели IPv4 и IPv6 под режимами маршрутизации. По умолчанию оба включены.",
+    "Прямые направления используют IPv4, когда у физической сети нет IPv6-маршрута.",
+    "Смена режима и сетевых настроек автоматически применяется к работающему туннелю.",
+    "Доступ к локальной сети сохраняется и в полном режиме при включённой настройке."
   ],
   "changelogEn": [
-    "About page with links to Telegram @altwinnery and GitHub ewnry/svc.",
-    "Remaining traffic or subscription time bar replaces the redundant hint.",
-    "Automatic traffic units, including GB, TB and higher."
+    "Fixed ERR_CONNECTION_CLOSED in Russian bypass on Wi-Fi without native IPv6.",
+    "Added IPv4 and IPv6 switches below routing modes. Both are enabled by default.",
+    "Direct destinations use IPv4 when the underlying network has no IPv6 route.",
+    "Routing and connection settings apply to a running tunnel automatically.",
+    "The LAN bypass option also works in full VPN mode."
   ]
 }

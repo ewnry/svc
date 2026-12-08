@@ -23,11 +23,13 @@ object ConfigAssembler{
   val preset=when(store.mode){"Обход РФ"->presetOverride?:if(store.expert)RoutingPresets.selected(store)else RoutingPresets.all(store).first{it.id=="svc"};"Белый список"->RoutingPresets.all(store).first{it.id=="whitelist"};else->null}
   val order=preset?.order(store)?:listOf("block","direct","proxy")
   require(order.toSet()==setOf("block","direct","proxy")&&order.size==3){"Неверный порядок правил"}
-  if(store.mode!="Полный")for(group in order){
+  for(group in order){
+   if(store.mode!="Полный"){
    val custom=store.rules.filter{when(it.action){"Заблокировать"->"block";"Через VPN"->"proxy";else->"direct"}==group}.map{it.target}
    entries(custom,group)
-   if(group=="direct"&&store.localNetwork)entries(listOf("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8","169.254.0.0/16","fc00::/7","fe80::/10","::1/128"),group)
    preset?.let{entries(it.list(group,store).map(it::remap),group)}
+   }
+   if(group=="direct"&&store.localNetwork)entries(listOf("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8","169.254.0.0/16","fc00::/7","fe80::/10","::1/128"),group)
   }
   if(store.mode=="Авто")for(i in 0 until original.length())rules.put(original.get(i))
   else rules.put(destination(JSONObject().put("type","field").put("network","tcp,udp"),"proxy"))
@@ -36,6 +38,11 @@ object ConfigAssembler{
   c.put("routing",routing)
   var replaceDns=false
   if(preset!=null){
+   val directQuery=if(Ipv6Policy.ipv4Blocked(store))"UseIPv6"else if(NetworkAccess.directIpv6Available(store.appContext))"UseIP"else"UseIPv4"
+   if(directQuery=="UseIPv4"){
+    c.getJSONArray("inbounds").getJSONObject(0).getJSONObject("sniffing").put("routeOnly",false)
+    out.getJSONObject((0 until out.length()).first{out.getJSONObject(it).optString("tag")==direct}).put("streamSettings",JSONObject().put("sockopt",JSONObject().put("domainStrategy","UseIPv4")))
+   }
    c.remove("fakedns")
    val remote=if(store.expert)store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))else when(store.dns){"Cloudflare · DoH"->"https://1.1.1.1/dns-query";"Google · DoH"->"https://8.8.8.8/dns-query";"Свой DNS"->DnsAddress.normalize(store.dnsAddress);else->store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))}
    val local=store.preference("route:${preset.id}:localDns",preset.data.getString("localDns"))
@@ -43,7 +50,7 @@ object ConfigAssembler{
    val domains=preset.list("direct",store).map(preset::remap).map{RoutingPresets.entry(it)}.filter{it.first=="domain"}.map{it.second}
    val localTag=tag("svc-dns-local");val remoteTag=tag("svc-dns-remote")
    val servers=JSONArray()
-   if(domains.isNotEmpty())servers.put(JSONObject().put("address",local).put("domains",JSONArray(domains)).put("skipFallback",true).put("tag",localTag))
+   if(domains.isNotEmpty())servers.put(JSONObject().put("address",local).put("domains",JSONArray(domains)).put("skipFallback",true).put("queryStrategy",directQuery).put("tag",localTag))
    servers.put(JSONObject().put("address",remote).put("tag",remoteTag))
    c.put("dns",JSONObject().put("servers",servers).put("disableFallbackIfMatch",true).put("queryStrategy","UseIP").put("hosts",JSONObject().put("cloudflare-dns.com","1.1.1.1").put("dns.google","8.8.8.8")))
    val dnsRouting=JSONArray().put(destination(JSONObject().put("type","field").put("inboundTag",JSONArray().put(localTag)),"direct")).put(destination(JSONObject().put("type","field").put("inboundTag",JSONArray().put(remoteTag)),"proxy"))

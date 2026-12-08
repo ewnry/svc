@@ -18,6 +18,7 @@ object VpnStatus{
  val latency=MutableStateFlow<Long?>(null)
  val checkedAt=MutableStateFlow(0L)
  val serverId=MutableStateFlow("")
+ val routingMode=MutableStateFlow("")
 }
 class SvcVpnService:VpnService(){
  private val dispatcher=java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
@@ -26,6 +27,15 @@ class SvcVpnService:VpnService(){
  private var healthJob:Job?=null
  private var networkJob:Job?=null
  private var rootWatchJob:Job?=null
+ private var reconfigureJob:Job?=null
+ private val configurationKeys=setOf("mode","dns","dnsAddress","backend","lan","expert","rfPreset","customRoutingProfiles","rules","routingIpv4","routingIpv6")
+ private val preferencesListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener{_,key->
+  if(key!=null&&(key in configurationKeys||key.startsWith("route:")||key.startsWith("expert")||key.startsWith("fragment")||key.startsWith("noise"))&&VpnStatus.state.value in listOf("connecting","connected")&&!stopping){
+   reconfigureJob?.cancel()
+   reconfigureJob=scope.launch{delay(450);withContext(Dispatchers.Main){if(!stopping&&VpnControl.active()){pendingServer=VpnStatus.serverId.value;shutdown()}}}
+  }
+ }
+ override fun onCreate(){super.onCreate();getSharedPreferences("ui-preview",0).registerOnSharedPreferenceChangeListener(preferencesListener)}
  private val checkRequests=kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
  @Volatile private var tunnel:ParcelFileDescriptor?=null
  @Volatile private var core:CoreController?=null
@@ -88,7 +98,9 @@ class SvcVpnService:VpnService(){
      session.open();ensureActive()
     }else{
      phase="tun"
-     val created=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addAddress("fdfe:dcba:9876::1",126).addRoute("0.0.0.0",0).addRoute("::",0).addDnsServer("1.1.1.1").addDisallowedApplication(packageName).establish()?:error("Android не разрешил VPN")
+     val builder=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addRoute("0.0.0.0",0).addDnsServer("1.1.1.1").addDisallowedApplication(packageName)
+     if(!Ipv6Policy.blocked(settings))builder.addAddress("fdfe:dcba:9876::1",126).addRoute("::",0)
+     val created=builder.establish()?:error("Android не разрешил VPN")
      if(!isActive||stopping){created.close();throw CancellationException()}
      tunnel=created;descriptor=created.fd
     }
@@ -99,7 +111,7 @@ class SvcVpnService:VpnService(){
      rootWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="Root-туннель остановился. Сеть восстановлена, подключитесь повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}
     }
     if(stopping)throw CancellationException()
-    VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
+    VpnStatus.routingMode.value=settings.mode;VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
     healthJob=scope.launch{
      while(isActive&&!stopping){
       val delay=if(NetworkAccess.available.value&&!NetworkAccess.blocked.value)measure(controller)else -1L
@@ -156,5 +168,5 @@ class SvcVpnService:VpnService(){
   }
  }
  override fun onRevoke(){shutdown();super.onRevoke()}
- override fun onDestroy(){destroyed=true;if(cleanupDone)dispatcher.close()else shutdown();scope.cancel();super.onDestroy()}
+ override fun onDestroy(){getSharedPreferences("ui-preview",0).unregisterOnSharedPreferenceChangeListener(preferencesListener);reconfigureJob?.cancel();destroyed=true;if(cleanupDone)dispatcher.close()else shutdown();scope.cancel();super.onDestroy()}
 }

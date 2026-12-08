@@ -80,7 +80,9 @@ internal class RootTunnel(private val context:Context,private val port:Int,priva
  companion object{
   fun config(source:String,port:Int,password:String):String{
    val c=JSONObject(source)
+   val sniffing=c.optJSONArray("inbounds")?.optJSONObject(0)?.optJSONObject("sniffing")
    val inbound=JSONObject().put("tag","svc-tun").put("listen","127.0.0.1").put("port",port).put("protocol","socks").put("settings",JSONObject().put("auth","password").put("accounts",JSONArray().put(JSONObject().put("user","svc").put("pass",password))).put("udp",true).put("ip","127.0.0.1")).put("sniffing",JSONObject().put("enabled",true).put("routeOnly",true).put("destOverride",JSONArray(listOf("http","tls","quic"))))
+   if(sniffing!=null)inbound.put("sniffing",JSONObject(sniffing.toString()))
    c.put("inbounds",JSONArray().put(inbound))
    if(!c.has("dns"))c.put("dns",JSONObject().put("servers",JSONArray().put("https://1.1.1.1/dns-query")))
    val out=c.getJSONArray("outbounds");var tag="svc-root-dns"
