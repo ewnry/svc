@@ -86,7 +86,7 @@ class Remote(val store:UiStore){
   item{GGroup("ПОДКЛЮЧЕНИЕ"){GRow("Режим подключения",icon=Icons.Outlined.PowerSettingsNew,value=s.backend,onClick={onPage("connection")});GSeparator(50.dp);GRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=s.mode,onClick={onPage("tunnel")});GSeparator(50.dp);GRow("DNS",icon=Icons.Outlined.Language,onClick={onPage("dns")})}}
   item{GGroup("ПРАВИЛА"){GRow("Исключения и блокировка",icon=Icons.Outlined.Block,onClick={onPage("rules")});GSeparator(50.dp);GRow("Локальная сеть",trailing={GSwitch(s.localNetwork,{s.toggle("lan",it)})})}}
   item{Spacer(Modifier.height(20.dp));GGroup{ExpertModeToggle(s);if(s.expert){GSeparator(16.dp);GRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={onPage("advanced")})}}}
-  item{GGroup("ПРИЛОЖЕНИЕ"){GRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={onPage("controls")});GSeparator(50.dp);GRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={onPage("probe")});GSeparator(50.dp);GRow("Диагностика",icon=Icons.Outlined.Tune,onClick={onPage("diagnostics")});GSeparator(50.dp);GRow("Меньше движения",trailing={GSwitch(s.reduceMotion,{s.toggle("motion",it)})})}}
+  item{GGroup("ПРИЛОЖЕНИЕ"){GRow("Обновления",icon=Icons.Outlined.Refresh,onClick={onPage("updates")});GSeparator(50.dp);GRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={onPage("controls")});GSeparator(50.dp);GRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={onPage("probe")});GSeparator(50.dp);GRow("Диагностика",icon=Icons.Outlined.Tune,onClick={onPage("diagnostics")});GSeparator(50.dp);GRow("Меньше движения",trailing={GSwitch(s.reduceMotion,{s.toggle("motion",it)})})}}
  }
 }
 

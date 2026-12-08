@@ -1,12 +1,14 @@
 {
-  "versionCode": 4,
-  "versionName": "0.3.1",
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.3.1-preview/SVC-0.3.1-release.apk",
-  "sha256": "60a18e197005aa6323bd2d7ee5ff420ddcc30218ba272a9f7394059600b72919",
-  "size": 30706863,
+  "versionCode": 5,
+  "versionName": "0.3.2",
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.3.2-preview/SVC-0.3.2-release.apk",
+  "sha256": "9d9414da934e64c206abc39d9b31c0fb776f05abccf1f48410e54c60c439ca0f",
+  "size": 30719283,
   "changelog": [
-    "Оптимизирован рендер Glassy.",
-    "Добавлены меню как в RPC и управление VPN из уведомления.",
-    "Release APK уменьшена до 31 МБ."
+    "Проверка обновлений при запуске и возвращении в приложение.",
+    "Предложение новой версии с последним ченджлогом.",
+    "Скачивание APK и открытие установки поверх текущей версии.",
+    "Проверка SHA-256, подписи, пакета и версии перед установкой.",
+    "Раздел «Обновления» в Material и Glassy; ручная проверка и отключение автопроверки."
   ]
 }

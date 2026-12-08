@@ -225,7 +225,7 @@ import androidx.compose.ui.unit.*
    Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
    Txt("Ваши правила",size=15,bold=true)
    Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())null else "${store.rules.size}",onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={AppSwitch(store.localNetwork){store.toggle("lan",it)}})}
-   Panel{SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
+   Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
   }
  }
 }
@@ -234,12 +234,13 @@ import androidx.compose.ui.unit.*
 
 @Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
- val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
  Column(Modifier.fillMaxSize()){
   PageHeader(title,back=back)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
    when(page){
     "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
+    "updates"->AppUpdateSettings()
     "controls"->VpnControlSettings(store)
     "probe"->ProbeSettings(store)
     "appearance"->RpcAppearance(store)

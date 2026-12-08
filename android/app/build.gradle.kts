@@ -3,7 +3,7 @@ android {
  namespace = "dev.mobilevpn.preview"
  compileSdk = 35
  testBuildType = providers.gradleProperty("svcTestBuildType").getOrElse("debug")
- defaultConfig { applicationId = "dev.mobilevpn.preview"; minSdk = 33; targetSdk = 35; versionCode = 4; versionName = "0.3.1"; testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
+ defaultConfig { applicationId = "dev.mobilevpn.preview"; minSdk = 33; targetSdk = 35; versionCode = 5; versionName = "0.3.2"; testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
  buildFeatures { compose = true }
  buildTypes {
   getByName("release") {

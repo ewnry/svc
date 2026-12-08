@@ -44,6 +44,7 @@ class MainActivity:ComponentActivity(){
  LaunchedEffect(store){store.loadProfiles();profilesReady=true}
  val externalConnect by VpnLaunchRequest.requests.collectAsState()
  LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(request!=null)permission.launch(request)else mock.toggle(store.selected)}}
+ AppUpdateUi()
  CompositionLocalProvider(LocalVpnRuntime provides mock){
  var tab by rememberSaveable{mutableIntStateOf(0)};var page by rememberSaveable{mutableStateOf("")};var dialog by rememberSaveable{mutableStateOf<String?>(null)}
  var detailedReturn by rememberSaveable{mutableStateOf<String?>(null)}
