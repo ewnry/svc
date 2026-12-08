@@ -70,7 +70,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  val colors=MaterialTheme.colorScheme;val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
  val background=if(primary)colors.primary else colors.onSurface.copy(alpha=.075f)
  val foreground=if(destructive)Color(0xFFFF453A)else if(primary)colors.onPrimary else colors.primary
- Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(24.dp)).background(background.copy(alpha=if(!enabled).12f else if(primary)if(pressed).75f else 1f else if(pressed).13f else .075f)).clickable(interaction,null,enabled=enabled,onClick=onClick).padding(horizontal=12.dp,vertical=11.dp),contentAlignment=Alignment.Center){
+ Box(modifier.heightIn(min=44.dp).glassClip(RoundedCornerShape(24.dp)).glassBackground(background.copy(alpha=if(!enabled).12f else if(primary)if(pressed).75f else 1f else if(pressed).13f else .075f)).clickable(interaction,null,enabled=enabled,onClick=onClick).padding(horizontal=12.dp,vertical=11.dp),contentAlignment=Alignment.Center){
   LocalizedText(label,color=if(enabled)foreground else colors.onSurface.copy(alpha=.3f),fontFamily=GlassFont,fontSize=16.sp,fontWeight=if(primary)FontWeight.SemiBold else FontWeight.Normal,textAlign=TextAlign.Center)
  }
 }
@@ -81,11 +81,11 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  LaunchedEffect(inputValue!=null){if(inputValue!=null){withFrameNanos{};focus.requestFocus();keyboard?.show()}}
  DisposableEffect(Unit){onDispose{manager.clearFocus();keyboard?.hide()}}
  CompositionLocalProvider(LocalRpcLook provides look.copy(tint=if(look.dark).84f else .9f)){
-  Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}.verticalScroll(rememberScrollState()).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).glassClip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}.verticalScroll(rememberScrollState()).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
    LocalizedText(title,Modifier.fillMaxWidth().padding(horizontal=8.dp).padding(top=8.dp,bottom=if(message.isNotBlank())6.dp else 16.dp),fontFamily=GlassFont,fontSize=17.sp,fontWeight=FontWeight.SemiBold,lineHeight=22.sp,color=colors.onSurface,textAlign=TextAlign.Center)
    if(message.isNotBlank())LocalizedText(message,Modifier.fillMaxWidth().padding(horizontal=6.dp).padding(bottom=16.dp),fontFamily=GlassFont,fontSize=13.sp,lineHeight=18.sp,color=colors.onSurface,textAlign=TextAlign.Center)
    if(inputValue!=null){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(look.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).border(.5.dp,colors.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).heightIn(min=40.dp).padding(start=12.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().glassClip(RoundedCornerShape(12.dp)).glassBackground(if(look.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).glassBorder(.5.dp,colors.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).heightIn(min=40.dp).padding(start=12.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically){
      BasicTextField(inputValue,onValueChange,Modifier.weight(1f).padding(vertical=10.dp).heightIn(max=if(multiline)104.dp else 30.dp).focusRequester(focus),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=TextStyle(fontFamily=GlassFont,fontSize=15.sp,lineHeight=20.sp,color=colors.onSurface),cursorBrush=SolidColor(colors.primary),keyboardOptions=KeyboardOptions(imeAction=if(multiline)ImeAction.Default else ImeAction.Done),keyboardActions=KeyboardActions(onDone={if(enabled)onConfirm()}),decorationBox={field->if(inputValue.isEmpty())LocalizedText(placeholder,fontFamily=GlassFont,fontSize=15.sp,color=colors.onSurfaceVariant);field()})
      if(!multiline)IconButton(onClick={clipboard.getText()?.text?.let{onValueChange(it)}},Modifier.size(32.dp)){GSymbol(Icons.Outlined.ContentPaste,"Вставить",Modifier.size(17.dp),tint=colors.primary)}
     }
@@ -109,7 +109,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  DisposableEffect(key,host){host.show(RpcModalEntry(key,source,cache,{dismiss()},sheet=true,content={
   val look=LocalRpcLook.current
   CompositionLocalProvider(LocalRpcLook provides look.copy(tint=if(look.dark).84f else .9f)){
-   Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}){
+   Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).glassClip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}){
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically){Spacer(Modifier.width(36.dp));GText(title,Modifier.weight(1f),size=17,weight=FontWeight.SemiBold);GIconButton(Icons.Outlined.Close,"Закрыть",{dismiss()},chrome=false)}
     Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(start=18.dp,end=18.dp,bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content={body()})
    }
@@ -126,7 +126,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  DisposableEffect(key,host){host.show(RpcModalEntry(key,source,cache,{dismiss()},content={
   val look=LocalRpcLook.current
   CompositionLocalProvider(LocalRpcLook provides look.copy(tint=if(look.dark).58f else .78f)){
-   Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}.verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content={body()})
+   Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).glassClip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}.verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content={body()})
   }
  }));onDispose{host.remove(key)}}
 }

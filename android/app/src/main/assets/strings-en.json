@@ -591,5 +591,9 @@
   "Время": "Time",
   "Задержка": "Latency",
   "Защищённое подключение": "Secure connection",
-  "Выберите сервер и подключитесь": "Choose a server and connect"
+  "Выберите сервер и подключитесь": "Choose a server and connect",
+  "Скругление": "Corner rounding",
+  "Квадрат": "Square",
+  "Мягкий": "Soft",
+  "Округлый": "Rounded"
 }

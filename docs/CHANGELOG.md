@@ -70,3 +70,13 @@ Validation: full private Quattro fixture parsed into 703 selectable profiles inc
 - Added the Fallback qualifier to the alternate Google probe endpoint.
 
 Validation: isolated on-device visual audit across light/dark themes, four connection states, narrow screens with larger text, and constrained landscape layouts. Removed-style fallback and independent style persistence checked. These are UI simulations, not additional VPN/network compatibility claims.
+
+
+# SVC 0.5.1
+
+- Glassy corner rounding with three presets, a continuous slider and live home preview. Default preserves the existing design.
+- Consistent outlines for glass buttons, server cards, settings groups, fields, menus, alerts and the dock. Toggle/slider thumbs and service assets retain their functional shapes.
+- Wider edge refraction on glass controls, following their actual corner geometry. Settings content groups retain standard blur; Material shapes remain unchanged.
+- Live corner changes avoid preference writes until the slider is released.
+
+Validation: 42 isolated on-device Glassy captures across light/dark themes, three rounding values, both home layouts, settings, menus, dialogs and forms. Persistence and unchanged Material shapes verified. Shape remains CornerBasedShape for the lens shader; repeated transformation does not scale corners twice. No claim of native Apple rendering or measured FPS parity.

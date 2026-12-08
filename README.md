@@ -34,11 +34,11 @@
 | **Подробный режим** | Свои профили, geoip / geosite по HTTPS, все шесть порядков правил, DNS, MTU, TLS-фрагментация и шумы |
 | **Спуфер** | Исходный Android ID или свои сведения устройства и User-Agent для каждой подписки |
 | **Язык** | Русский, английский и системный режим |
-| **Оформление** | Material 3 / Glassy, готовые стили главного экрана, обои, прозрачность, акцент и уменьшение движения |
+| **Оформление** | Material 3 / Glassy, готовые стили главного экрана, скругление Glassy, обои, прозрачность, акцент и уменьшение движения |
 
 ## Быстрый старт
 
-1. Установите **SVC-0.5.0-release.apk** (около 31 МБ) из [Releases](https://github.com/ewnry/svc/releases).
+1. Установите **SVC-0.5.1-release.apk** (около 31 МБ) из [Releases](https://github.com/ewnry/svc/releases).
 2. Откройте «Серверы», нажмите **+** и добавьте подписку ссылкой или QR.
 3. Выберите сервер и режим маршрутизации.
 4. Нажмите кнопку подключения и подтвердите системный запрос Android.
@@ -80,7 +80,7 @@ Glassy использует открытые Cupertino Icons. SF Symbols и шр
 Сначала загрузите APK в GitHub Release, затем обновите info.txt. Сгенерировать файл можно скриптом:
 
 ```powershell
-python scripts/Write-UpdateInfo.py --apk SVC-0.5.0-release.apk --code 9 --version 0.5.0 --tag v0.5.0-preview --changelog changes.txt
+python scripts/Write-UpdateInfo.py --apk SVC-0.5.1-release.apk --code 10 --version 0.5.1 --tag v0.5.1-preview --changelog changes.txt
 ```
 
 Для первого перехода с версий до 0.3.2 APK нужно установить вручную: в старых сборках ещё нет проверки обновлений.

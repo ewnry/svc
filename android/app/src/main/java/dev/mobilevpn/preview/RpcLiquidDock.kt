@@ -35,7 +35,7 @@ import kotlin.math.*
 @Composable fun RpcLiquidDock(selected:Int,onSelect:(Int)->Unit){
     val names=listOf("Подключение","Серверы","Настройки")
     val icons=listOf(Icons.Outlined.PowerSettingsNew,Icons.Outlined.Dns,Icons.Outlined.Settings)
-    val look=LocalRpcLook.current;val page=LocalBackdrop.current?:return
+    val look=LocalRpcLook.current;val contour=glassShape(CircleShape);val page=LocalBackdrop.current?:return
     val renderedTabs=rememberLayerBackdrop()
         val selection=remember{Animatable(selected.toFloat())}
     var raw by remember{mutableStateOf<Float?>(null)};var speed by remember{mutableFloatStateOf(0f)}
@@ -69,14 +69,14 @@ import kotlin.math.*
             if(!cancelled)choose(if(dragging)(end?:tab.toFloat()).roundToInt().coerceIn(0,2)else touched)
             }finally{if(raw!=null){released=raw;raw=null;settle++};speed=0f}
         }},contentAlignment=Alignment.CenterStart){
-            Row(Modifier.fillMaxWidth().height(64.dp).layerBackdrop(renderedTabs).rpcChrome(CircleShape,clear=true).padding(4.dp),verticalAlignment=Alignment.CenterVertically){icons.forEachIndexed{i,icon->
+            Row(Modifier.fillMaxWidth().height(64.dp).layerBackdrop(renderedTabs).rpcChrome(contour,clear=true).padding(4.dp),verticalAlignment=Alignment.CenterVertically){icons.forEachIndexed{i,icon->
                 val strength=if(i==focused)1f else 0f
                 Column(Modifier.width(slot).fillMaxHeight().semantics(mergeDescendants=true){role=Role.Tab;this.selected=i==selected;contentDescription=names[i];onClick{choose(i);true}}.graphicsLayer{val proximity=if(raw!=null)(1f-abs(value()-i)).coerceIn(0f,1f)else strength;scaleX=1f+.08f*proximity*held;scaleY=scaleX},verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
                     GSymbol(icon,null,Modifier.size(24.dp),tint=if(strength>.5f)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     GText(names[i],Modifier.graphicsLayer{alpha=.65f+.35f*strength},size=10,weight=if(i==selected)FontWeight.SemiBold else FontWeight.Medium,color=if(strength>.5f)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 }
             }}
-            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.09f),CircleShape)else Modifier.drawBackdrop(renderedTabs,{CircleShape},effects={if(held>.001f)lens(10.dp.toPx()*held,look.refraction.dp.toPx()*held,chromaticAberration=true)},highlight={Highlight.Default.copy(width=1.dp,blurRadius=1.5.dp,alpha=.25f+.75f*held)},shadow={Shadow(radius=8.dp,alpha=held)},innerShadow={InnerShadow(radius=6.dp,alpha=.35f*held)},layerBlock={scaleX=1f+.12f*held+stretch();scaleY=1f+.25f*held-stretch()*.4f;translationY=-2.dp.toPx()*held},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=(if(look.dark).18f else .1f)*(1f-.6f*held)))})
+            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.09f),contour)else Modifier.drawBackdrop(renderedTabs,{contour},effects={if(held>.001f)lens(10.dp.toPx()*held,look.refraction.dp.toPx()*held,chromaticAberration=true)},highlight={Highlight.Default.copy(width=1.dp,blurRadius=1.5.dp,alpha=.25f+.75f*held)},shadow={Shadow(radius=8.dp,alpha=held)},innerShadow={InnerShadow(radius=6.dp,alpha=.35f*held)},layerBlock={scaleX=1f+.12f*held+stretch();scaleY=1f+.25f*held-stretch()*.4f;translationY=-2.dp.toPx()*held},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=(if(look.dark).18f else .1f)*(1f-.6f*held)))})
             Box(Modifier.padding(start=4.dp).offset{IntOffset((slot*value()).roundToPx(),0)}.width(slot).height(56.dp).zIndex(1f).then(optical).clearAndSetSemantics{})
         }
     }

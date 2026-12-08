@@ -58,29 +58,29 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
 @Composable fun GIconButton(icon:ImageVector,label:String,onClick:()->Unit,chrome:Boolean=true,enabled:Boolean=true){
     val source=remember{MutableInteractionSource()};val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if(pressed).93f else 1f,if(LocalRpcLook.current.reduceMotion)snap()else spring(.8f,650f),label="button press")
-    Box(Modifier.size(44.dp).graphicsLayer{scaleX=scale;scaleY=scale;alpha=if(enabled)1f else .35f}.then(if(chrome)Modifier.rpcChrome(CircleShape)else Modifier).clip(CircleShape).clickable(source,indication=null,enabled=enabled,onClick=onClick),contentAlignment=Alignment.Center){GSymbol(icon,label,Modifier.size(21.dp),tint=MaterialTheme.colorScheme.onSurface)}
+    Box(Modifier.size(44.dp).graphicsLayer{scaleX=scale;scaleY=scale;alpha=if(enabled)1f else .35f}.then(if(chrome)Modifier.rpcChrome(CircleShape)else Modifier).glassClip(CircleShape).clickable(source,indication=null,enabled=enabled,onClick=onClick),contentAlignment=Alignment.Center){GSymbol(icon,label,Modifier.size(21.dp),tint=MaterialTheme.colorScheme.onSurface)}
 }
 
 @Composable fun GButton(title:String,onClick:()->Unit,modifier:Modifier=Modifier,destructive:Boolean=false,filled:Boolean=true,enabled:Boolean=true){
     val interactions=remember{MutableInteractionSource()};val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(if(pressed).97f else 1f,if(LocalRpcLook.current.reduceMotion)snap()else spring(.85f,650f),label="action press")
     val accent=if(destructive)Color(0xFFFF453A)else MaterialTheme.colorScheme.primary
-    Box(modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale;alpha=if(enabled)1f else .4f}.rpcChrome(CircleShape).background(if(filled)accent.copy(alpha=.72f) else Color.Transparent,CircleShape).clip(CircleShape).clickable(interactions,null,enabled=enabled,onClick=onClick).padding(horizontal=22.dp,vertical=12.dp),contentAlignment=Alignment.Center){GText(title,size=17,weight=FontWeight.SemiBold,color=if(filled)MaterialTheme.colorScheme.onPrimary else accent)}
+    Box(modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale;alpha=if(enabled)1f else .4f}.rpcChrome(CircleShape).glassBackground(if(filled)accent.copy(alpha=.72f) else Color.Transparent,CircleShape).glassClip(CircleShape).clickable(interactions,null,enabled=enabled,onClick=onClick).padding(horizontal=22.dp,vertical=12.dp),contentAlignment=Alignment.Center){GText(title,size=17,weight=FontWeight.SemiBold,color=if(filled)MaterialTheme.colorScheme.onPrimary else accent)}
 }
 
 @Composable fun GGroup(title:String?=null,footer:String?=null,content:@Composable ColumnScope.()->Unit){
     Column(Modifier.fillMaxWidth()){
         if(title!=null)GText(title,Modifier.padding(start=16.dp,top=20.dp,bottom=7.dp),size=13,secondary=true)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp),refract=false),content=content)
+        Column(Modifier.fillMaxWidth().glassClip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp),refract=false),content=content)
         if(footer!=null)GText(footer,Modifier.padding(start=16.dp,end=16.dp,top=7.dp),size=13,secondary=true,maxLines=3)
     }
 }
 
-@Composable fun GSeparator(inset:Dp=16.dp){Box(Modifier.fillMaxWidth().padding(start=inset).height(.5.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha=.12f)))}
+@Composable fun GSeparator(inset:Dp=16.dp){Box(Modifier.fillMaxWidth().padding(start=inset).height(.5.dp).glassBackground(MaterialTheme.colorScheme.onSurface.copy(alpha=.12f)))}
 
 @Composable fun GRow(title:String,subtitle:String?=null,icon:ImageVector?=null,value:String?=null,onClick:(()->Unit)?=null,trailing:(@Composable ()->Unit)?=null,destructive:Boolean=false){
     val interactions=remember{MutableInteractionSource()};val pressed by interactions.collectIsPressedAsState()
-    Row(Modifier.fillMaxWidth().background(if(pressed)MaterialTheme.colorScheme.onSurface.copy(alpha=.07f)else Color.Transparent).then(if(onClick!=null)Modifier.clickable(interactions,null,onClick=onClick)else Modifier).heightIn(min=52.dp).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    Row(Modifier.fillMaxWidth().glassBackground(if(pressed)MaterialTheme.colorScheme.onSurface.copy(alpha=.07f)else Color.Transparent).then(if(onClick!=null)Modifier.clickable(interactions,null,onClick=onClick)else Modifier).heightIn(min=52.dp).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         if(icon!=null)GSymbol(icon,null,Modifier.size(22.dp),tint=if(destructive)Color(0xFFFF453A)else MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)){GText(title,color=if(destructive)Color(0xFFFF453A)else Color.Unspecified);if(subtitle!=null)GText(subtitle,size=13,secondary=true,maxLines=2)}
         if(value!=null)SettingValueBadge(value)
@@ -150,7 +150,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
 
 @Composable fun GSegment(options:List<String>,selected:Int,onSelect:(Int)->Unit){
     var drag by remember{mutableStateOf<Float?>(null)};val chosen by rememberUpdatedState(onSelect);val current by rememberUpdatedState(selected)
-    val look=LocalRpcLook.current;val source=rememberLayerBackdrop()
+    val look=LocalRpcLook.current;val contour=glassShape(RoundedCornerShape(9.dp));val source=rememberLayerBackdrop()
     var released by remember{mutableStateOf<Float?>(null)};var settle by remember{mutableIntStateOf(0)}
     val position=remember{Animatable(selected.toFloat())}
     val grip by animateFloatAsState(if(drag!=null)1f else 0f,if(look.reduceMotion)snap()else spring(.95f,400f),label="segment lens grip")
@@ -171,7 +171,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
             Row(Modifier.fillMaxSize().layerBackdrop(source).rpcChrome(RoundedCornerShape(11.dp)).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){options.forEachIndexed{i,label->
                 Box(Modifier.weight(1f).fillMaxHeight().semantics{role=Role.Tab;this.selected=i==selected;onClick{chosen(i);true}},contentAlignment=Alignment.Center){GText(label,size=13,weight=if(i==selected)FontWeight.SemiBold else FontWeight.Medium)}
             }}
-            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.14f),RoundedCornerShape(9.dp))else Modifier.drawBackdrop(source,{RoundedCornerShape(9.dp)},effects={if(grip>.001f)lens(5.dp.toPx()*grip,look.refraction.dp.toPx()*.6f*grip,chromaticAberration=true)},highlight={Highlight.Default.copy(width=.7.dp,blurRadius=1.dp,alpha=.25f+.6f*grip)},innerShadow={InnerShadow(radius=3.dp,alpha=.3f*grip)},shadow={Shadow(radius=5.dp,alpha=.5f*grip)},layerBlock={scaleX=1f+.03f*grip;scaleY=1f+.22f*grip},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=.12f*(1f-.5f*grip)))})
+            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.14f),contour)else Modifier.drawBackdrop(source,{contour},effects={if(grip>.001f)lens(5.dp.toPx()*grip,look.refraction.dp.toPx()*.6f*grip,chromaticAberration=true)},highlight={Highlight.Default.copy(width=.7.dp,blurRadius=1.dp,alpha=.25f+.6f*grip)},innerShadow={InnerShadow(radius=3.dp,alpha=.3f*grip)},shadow={Shadow(radius=5.dp,alpha=.5f*grip)},layerBlock={scaleX=1f+.03f*grip;scaleY=1f+.22f*grip},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=.12f*(1f-.5f*grip)))})
             Box(Modifier.offset{IntOffset((2.dp+segment*value).roundToPx(),2.dp.roundToPx())}.width(segment).height(30.dp).then(optical).clearAndSetSemantics{})
         }
     }

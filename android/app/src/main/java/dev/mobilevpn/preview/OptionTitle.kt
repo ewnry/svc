@@ -26,6 +26,6 @@ fun optionQualifier(label:String):Pair<String,String>?=when(label){
  if(parts==null){Txt(label,modifier,size=17,maxLines=2);return}
  Row(modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)){
   Txt(parts.first,Modifier.weight(1f,fill=false),size=17,maxLines=2)
-  Txt(parts.second,Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=if(LocalLook.current.glass).08f else .07f),RoundedCornerShape(5.dp)).padding(horizontal=6.dp,vertical=3.dp),size=11,secondary=true,maxLines=1)
+  Txt(parts.second,Modifier.glassBackground(MaterialTheme.colorScheme.onSurface.copy(alpha=if(LocalLook.current.glass).08f else .07f),RoundedCornerShape(5.dp)).padding(horizontal=6.dp,vertical=3.dp),size=11,secondary=true,maxLines=1)
  }
 }

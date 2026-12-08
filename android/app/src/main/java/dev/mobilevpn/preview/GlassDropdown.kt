@@ -75,7 +75,7 @@ val LocalRpcOverlay=staticCompositionLocalOf<RpcOverlay?>{null}
         val below=entry.anchor.bottom+gap;val top=(if(below+menuSize.height<h-bottom)below else entry.anchor.top-menuSize.height-gap).coerceIn(safeTop,(h-menuSize.height-bottom).coerceAtLeast(safeTop))
         val origin=if(top<entry.anchor.top)1f else 0f
         CompositionLocalProvider(LocalBackdrop provides entry.backdrop,LocalGlassRenderCache provides entry.renderCache){
-        Surface(Modifier.offset{IntOffset(x.roundToInt(),top.roundToInt())}.widthIn(min=240.dp,max=320.dp).onGloballyPositioned{menuSize=it.size}.graphicsLayer{alpha=opacity;scaleX=scale;scaleY=scale;transformOrigin=TransformOrigin(1f,origin)}.rpcChrome(RoundedCornerShape(26.dp)).semantics{paneTitle="Меню выбора"},shape=RoundedCornerShape(26.dp),color=Color.Transparent){Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState()).padding(vertical=8.dp),content=entry.content)}
+        Surface(Modifier.offset{IntOffset(x.roundToInt(),top.roundToInt())}.widthIn(min=240.dp,max=320.dp).onGloballyPositioned{menuSize=it.size}.graphicsLayer{alpha=opacity;scaleX=scale;scaleY=scale;transformOrigin=TransformOrigin(1f,origin)}.rpcChrome(RoundedCornerShape(26.dp)).semantics{paneTitle="Меню выбора"},shape=glassShape(RoundedCornerShape(26.dp)),color=Color.Transparent){Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState()).padding(vertical=8.dp),content=entry.content)}
         }
     }
 }

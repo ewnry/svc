@@ -34,14 +34,14 @@ private data class ServiceEntry(val name:String,val domain:String,val icon:Strin
     }
     LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp)){
      items(matches,key={it.domain}){service->
-      Row(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).clickable{selected=if(service.domain in selected)selected-service.domain else selected+service.domain}.padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+      Row(Modifier.fillMaxWidth().height(64.dp).glassClip(RoundedCornerShape(14.dp)).clickable{selected=if(service.domain in selected)selected-service.domain else selected+service.domain}.padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
        val id=remember(service.icon){context.resources.getIdentifier(service.icon,"drawable",context.packageName)}
        if(id!=0)Image(androidx.compose.ui.res.painterResource(id),null,Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)))else VIcon(Icons.Outlined.Public,null,Modifier.size(36.dp))
        Column(Modifier.weight(1f)){Txt(service.name,size=15,maxLines=1);Txt(service.domain,size=12,secondary=true,maxLines=1)}
        val chosen=service.domain in selected;val color=MaterialTheme.colorScheme.primary
        if(LocalLook.current.glass){
         val scale by animateFloatAsState(if(chosen)1f else .88f,if(LocalLook.current.reduced)snap()else spring(.65f,650f),label="service choice")
-        Box(Modifier.size(28.dp).graphicsLayer{scaleX=scale;scaleY=scale}.semantics{role=Role.Checkbox;this.selected=chosen}.then(if(chosen)Modifier.rpcChrome(CircleShape,clear=true)else Modifier).border(.8.dp,if(chosen)color.copy(alpha=.65f)else MaterialTheme.colorScheme.onSurface.copy(alpha=.28f),CircleShape),contentAlignment=Alignment.Center){
+        Box(Modifier.size(28.dp).graphicsLayer{scaleX=scale;scaleY=scale}.semantics{role=Role.Checkbox;this.selected=chosen}.then(if(chosen)Modifier.rpcChrome(CircleShape,clear=true)else Modifier).glassBorder(.8.dp,if(chosen)color.copy(alpha=.65f)else MaterialTheme.colorScheme.onSurface.copy(alpha=.28f),CircleShape),contentAlignment=Alignment.Center){
          if(chosen)GSymbol(Icons.Outlined.Check,"Выбран",Modifier.size(18.dp),tint=color)
         }
        }else Box(Modifier.size(24.dp).border(if(chosen)0.dp else 1.dp,MaterialTheme.colorScheme.outline,CircleShape).background(if(chosen)color else androidx.compose.ui.graphics.Color.Transparent,CircleShape),contentAlignment=Alignment.Center){if(chosen)Icon(Icons.Outlined.Check,"Выбран",Modifier.size(17.dp),tint=MaterialTheme.colorScheme.onPrimary)}

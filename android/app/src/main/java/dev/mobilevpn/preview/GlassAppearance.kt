@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
             }}
             item{Spacer(Modifier.height(28.dp));GGroup(footer="Системная тема следует настройкам Android."){GRow("Как в системе",icon=Icons.Outlined.Settings,onClick={remote.setTheme("system")},trailing={if(theme=="system")GSymbol(Icons.Outlined.Check,null,tint=MaterialTheme.colorScheme.primary)})}}
         }
+        "Скругление"->GlassCornerSettings(remote)
         "Материал"->GPage("Материал"){
             items(3){i->
                 val values=listOf(Triple("clear","Прозрачный Liquid","Минимум размытия"),Triple("blur","Blur Liquid","Мягкое преломление"),Triple("frosted","Frosted Glass","Плотная матовая поверхность"))
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
             }}
             item{GGroup("ПЕРСОНАЛИЗАЦИЯ"){
                 GRow("Главный экран",icon=Icons.Outlined.Home,onClick={onPage("Главный экран")});GSeparator(50.dp)
+                GRow("Скругление",icon=Icons.Outlined.Tune,onClick={onPage("Скругление")});GSeparator(50.dp)
                 GRow("Акцентный цвет",icon=Icons.Outlined.Palette,onClick={onPage("Акцент")});GSeparator(50.dp)
                 GRow("Обои",icon=Icons.Outlined.Wallpaper,onClick={onPage("Обои")});GSeparator(50.dp)
                 GRow("Материал",icon=Icons.Outlined.Palette,value=when(preset){"clear"->"Прозрачный";"frosted"->"Frosted";else->"Blur Liquid"},onClick={onPage("Материал")})

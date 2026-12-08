@@ -23,13 +23,15 @@ import com.kyant.backdrop.effects.*
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-data class RpcLook(val glassy:Boolean=false,val dark:Boolean=false,val reduceTransparency:Boolean=false,val reduceMotion:Boolean=false,val customAccent:Boolean=false,val liquidStyle:String="blur",val blur:Float=20f,val tint:Float=.32f,val refraction:Float=16f)
+data class RpcLook(val glassy:Boolean=false,val dark:Boolean=false,val reduceTransparency:Boolean=false,val reduceMotion:Boolean=false,val customAccent:Boolean=false,val liquidStyle:String="blur",val blur:Float=20f,val tint:Float=.32f,val refraction:Float=16f,val roundness:Float=1f)
 val LocalRpcLook=staticCompositionLocalOf{RpcLook()}
 val LocalBackdrop=LocalSource
 val LocalVpnRemote=staticCompositionLocalOf<Remote?>{null}
 val LocalGError=staticCompositionLocalOf<(String)->Unit>{{}}
 
 class Remote(val store:UiStore){
+ val roundness=MutableStateFlow(store.floatPreference("glassRoundness",1f).takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f)
+ fun setRoundness(value:Float,persist:Boolean=true){val valid=value.takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f;roundness.value=valid;if(persist)store.number("glassRoundness",valid)}
  val design=MutableStateFlow(store.design);val theme=MutableStateFlow(store.theme);val liquidStyle=MutableStateFlow(store.liquid.lowercase());val liquidBlur=MutableStateFlow(store.blur);val liquidTint=MutableStateFlow(.32f);val liquidRefraction=MutableStateFlow(store.refraction);val reduceTransparency=MutableStateFlow(false);val reduceMotion=MutableStateFlow(store.reduceMotion);val accent=MutableStateFlow(store.accent)
  val wallpaper=MutableStateFlow(store.preference("wallpaper","sky"));val wallpaperBlur=MutableStateFlow(store.floatPreference("wallpaperBlur",0f));val wallpaperDim=MutableStateFlow(store.floatPreference("wallpaperDim",.16f))
  init{liquidTint.value=store.floatPreference("tint",.32f);reduceTransparency.value=store.preference("transparency","false").toBoolean()}
@@ -53,7 +55,7 @@ class Remote(val store:UiStore){
  val look=LocalLook.current;val source=LocalSource.current!!
  val wallpaper by remote.wallpaper.collectAsState();val wallpaperBlur by remote.wallpaperBlur.collectAsState();val wallpaperDim by remote.wallpaperDim.collectAsState();val loaded by WallpaperRenderGeneration.value.collectAsState()
  val cache=rememberGlassRenderCache(source,store.blur,listOf(wallpaper,wallpaperBlur,wallpaperDim,look.dark,loaded),look.glass);val modal=remember{RpcModalState()};val overlay=remember{RpcOverlay()}
- val nativeLook=RpcLook(look.glass,look.dark,remote.reduceTransparency.collectAsState().value,look.reduced,store.accent!="system",look.material.lowercase(),look.blur,remote.liquidTint.collectAsState().value,look.refraction)
+ val nativeLook=RpcLook(look.glass,look.dark,remote.reduceTransparency.collectAsState().value,look.reduced,store.accent!="system",look.material.lowercase(),look.blur,remote.liquidTint.collectAsState().value,look.refraction,remote.roundness.collectAsState().value)
  CompositionLocalProvider(LocalRpcLook provides nativeLook,LocalGlassRenderCache provides cache,LocalRpcModal provides modal,LocalRpcOverlay provides overlay,LocalVpnRemote provides remote){Box(Modifier.fillMaxSize()){content();GlassMenuHost(overlay);RpcModalHost(modal)}}
 }
 
@@ -62,14 +64,16 @@ class Remote(val store:UiStore){
 }
 
 @Composable fun Modifier.rpcChrome(shape:Shape,clear:Boolean=false,refract:Boolean=true):Modifier{
+ val outline=glassShape(shape)
+
  val look=LocalRpcLook.current;val colors=MaterialTheme.colorScheme;val source=LocalBackdrop.current
- if(!look.glassy||look.reduceTransparency||source==null)return background(colors.surfaceContainerHigh,shape)
+ if(!look.glassy||look.reduceTransparency||source==null)return background(colors.surfaceContainerHigh,outline)
  val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  if(!refract){
-  val surface=remember(look,colors,source,shape,cache){Modifier.drawPlainBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())}},onDrawSurface={drawRect((if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint))}).border(.5.dp,colors.onSurface.copy(alpha=.12f),shape)}
+  val surface=remember(look,colors,source,outline,cache){Modifier.drawPlainBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())}},onDrawSurface={drawRect((if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint))}).border(.5.dp,colors.onSurface.copy(alpha=.12f),outline)}
   return then(surface)
  }
- val chrome=remember(look,colors,source,shape,cache,refract){val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint);Modifier.drawBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(refract&&Build.VERSION.SDK_INT>=33)lens(10.dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},shadow={Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))},onDrawSurface={drawRect(tint)})}
+ val chrome=remember(look,colors,source,outline,cache,refract){val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint);Modifier.drawBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(refract&&Build.VERSION.SDK_INT>=33)lens((6f+look.refraction*.5f).coerceIn(6f,20f).dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},shadow={Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))},onDrawSurface={drawRect(tint)})}
  return then(chrome)
 }
 

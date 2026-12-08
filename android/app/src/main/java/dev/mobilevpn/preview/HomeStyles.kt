@@ -60,7 +60,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
  val status=when{state=="stopping"->"Отключение…";connected&&!available&&!preview->"Ожидание сети…";connected->"Подключено";busy->"Подключение…";else->"Не подключено"}
  val detail=if(state=="stopping")""else if(connected){if(preview)"00:12:48"else runtime.elapsed}else if(busy){if(preview)"Запускаем VPN"else runtime.stage}else"Simple VPN Client"
  @Composable fun route(){
-  Row(Modifier.clip(CircleShape).then(if(glass)Modifier.rpcChrome(CircleShape)else Modifier.background(colors.surfaceContainerHigh,CircleShape)).clickable(onClick=tunnel).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Txt(store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.size(18.dp))}
+  Row(Modifier.glassClip(CircleShape).then(if(glass)Modifier.rpcChrome(CircleShape)else Modifier.glassBackground(colors.surfaceContainerHigh,CircleShape)).clickable(onClick=tunnel).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Txt(store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.size(18.dp))}
  }
  @Composable fun stats(){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
@@ -86,7 +86,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
     HomeStatus(status,if(connected)""else detail)
     Spacer(Modifier.height(24.dp))
     HomePower(store,connected,busy,connect,small=true)
-    Txt(if(state=="stopping")"Отключение…"else if(busy)"Отменить"else if(connected)"Отключиться"else"Подключиться",Modifier.padding(top=16.dp).clip(CircleShape).clickable(onClick=connect).padding(10.dp),size=17,bold=true,color=colors.primary)
+    Txt(if(state=="stopping")"Отключение…"else if(busy)"Отменить"else if(connected)"Отключиться"else"Подключиться",Modifier.padding(top=16.dp).glassClip(CircleShape).clickable(onClick=connect).padding(10.dp),size=17,bold=true,color=colors.primary)
     Spacer(Modifier.height(if(short)16.dp else 24.dp))
     if(connected)stats()
     Spacer(Modifier.height(if(short)16.dp else 28.dp))
@@ -104,7 +104,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
      }
      HomePower(store,connected,busy,connect,small=short)
     }
-    Txt(if(state=="stopping")"Отключение…"else if(busy)"Отменить"else if(connected)"Отключиться"else"Подключиться",Modifier.padding(top=16.dp).clip(CircleShape).clickable(onClick=connect).padding(10.dp),size=17,bold=true,color=colors.primary)
+    Txt(if(state=="stopping")"Отключение…"else if(busy)"Отменить"else if(connected)"Отключиться"else"Подключиться",Modifier.padding(top=16.dp).glassClip(CircleShape).clickable(onClick=connect).padding(10.dp),size=17,bold=true,color=colors.primary)
     Spacer(Modifier.height(16.dp));route();Spacer(Modifier.weight(1f))
    }
   }
@@ -119,7 +119,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
  val size=if(landscape)88.dp else if(small)132.dp else 184.dp;val colors=MaterialTheme.colorScheme
  val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()
  val scale by animateFloatAsState(if(pressed).95f else 1f,if(LocalLook.current.reduced)snap()else spring(.8f,550f),label="power press")
- Box(Modifier.size(size).graphicsLayer{scaleX=scale;scaleY=scale}.then(if(glass)Modifier.rpcChrome(shape)else Modifier.background(if(connected)colors.primary else colors.primaryContainer,shape)).clip(shape).clickable(interaction,null,onClick=connect),contentAlignment=Alignment.Center){
+ Box(Modifier.size(size).graphicsLayer{scaleX=scale;scaleY=scale}.then(if(glass)Modifier.rpcChrome(shape)else Modifier.glassBackground(if(connected)colors.primary else colors.primaryContainer,shape)).glassClip(shape).clickable(interaction,null,onClick=connect),contentAlignment=Alignment.Center){
   if(busy)AppActivityIndicator(Modifier.size(44.dp),color=if(glass)colors.primary else if(connected)colors.onPrimary else colors.onPrimaryContainer)
   else VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,if(connected)"Отключиться"else"Подключиться",Modifier.size(if(small)44.dp else 60.dp),if(glass)colors.primary else if(connected)colors.onPrimary else colors.onPrimaryContainer)
  }
@@ -148,10 +148,10 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
   }}
  }
 }
-@Composable private fun HomeLayoutPreview(store:UiStore,presentation:HomePresentation,modifier:Modifier){
+@Composable internal fun HomeLayoutPreview(store:UiStore,presentation:HomePresentation,modifier:Modifier,roundness:Float?=null){
  Box(modifier.padding(5.dp).clip(RoundedCornerShape(18.dp))){
   androidx.compose.ui.layout.Layout(content={
-   AppDesign(store){CompositionLocalProvider(LocalHomePresentation provides presentation,LocalHomePreview provides true){
+   AppDesign(store){val nativeLook=LocalRpcLook.current;CompositionLocalProvider(LocalRpcLook provides if(roundness!=null)nativeLook.copy(roundness=roundness)else nativeLook,LocalHomePresentation provides presentation,LocalHomePreview provides true){
     Column(Modifier.fillMaxSize()){
      Row(Modifier.fillMaxWidth().padding(horizontal=22.dp,vertical=12.dp)){Txt("9:41",Modifier.weight(1f),size=12,bold=true);androidx.compose.material3.Icon(Icons.Outlined.Wifi,null,Modifier.size(14.dp));Spacer(Modifier.width(6.dp));androidx.compose.material3.Icon(Icons.Outlined.BatteryFull,null,Modifier.size(14.dp))}
      Box(Modifier.weight(1f)){ConnectionScreen(store,{},{},{})}

@@ -1,18 +1,16 @@
 {
-  "versionCode": 9,
-  "versionName": "0.5.0",
+  "versionCode": 10,
+  "versionName": "0.5.1",
   "changelog": [
-    "Три готовых главных экрана Material и два Glassy.",
-    "Полноценные превью стилей и упрощённый выбор оформления.",
-    "Удобная карточка сервера над навигацией во всех стилях.",
-    "Отдельный выбор главного экрана для Material и Glassy.",
-    "Бейдж «Запасной» у Google в проверке серверов."
+    "Настройка скругления Glassy с готовыми вариантами, ползунком и живым превью.",
+    "Единый контур кнопок, карточек, меню, диалогов и докбара.",
+    "Более заметное преломление по краям стеклянных контролов.",
+    "Material сохраняет свои стандартные формы."
   ],
   "changelogEn": [
-    "Three curated Material home screens and two Glassy layouts.",
-    "Full screen previews and simpler style selection.",
-    "Server selection above navigation in every layout.",
-    "Separate home style choices for Material and Glassy.",
-    "Fallback badge for the alternate Google check endpoint."
+    "Glassy corner rounding with presets, a slider and a live preview.",
+    "Consistent outlines for buttons, cards, menus, dialogs and the dock.",
+    "More visible refraction along glass control edges.",
+    "Material retains its standard shapes."
   ]
 }

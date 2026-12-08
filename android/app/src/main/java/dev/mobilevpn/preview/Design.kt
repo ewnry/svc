@@ -61,12 +61,14 @@ val Inter=GlassFont
 }
 
 @Composable fun Modifier.chrome(shape:Shape=RoundedCornerShape(24.dp),strong:Boolean=false):Modifier{
+ val outline=glassShape(shape)
+
  val look=LocalLook.current;val c=MaterialTheme.colorScheme;val source=LocalSource.current
- if(!look.glass||source==null||LocalRpcLook.current.reduceTransparency)return background(if(strong)c.primaryContainer else c.surfaceContainerLow,shape)
+ if(!look.glass||source==null||LocalRpcLook.current.reduceTransparency)return background(if(strong)c.primaryContainer else c.surfaceContainerLow,outline)
  val blur=if(look.material=="Clear")3f else if(look.material=="Frosted")look.blur+12f else look.blur
  val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  val tint=(if(look.dark)Color(0xFF1E2436)else Color.White).copy(alpha=if(look.material=="Frosted").54f else if(look.dark).25f else .30f)
- return this.drawBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(blur.dp.toPx())};lens(8.dp.toPx(),look.refraction.dp.toPx(),chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
+ return this.drawBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(blur.dp.toPx())};lens((6f+look.refraction*.5f).coerceIn(6f,20f).dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
 }
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
@@ -188,7 +190,7 @@ val Inter=GlassFont
  if(!LocalLook.current.glass){OutlinedTextField(value,onChange,label={LocalizedText(label)},placeholder={LocalizedText(placeholder)},singleLine=true,modifier=Modifier.fillMaxWidth());return}
  Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
   Txt(label,Modifier.padding(start=5.dp),size=12,secondary=true)
-  Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(LocalLook.current.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).border(.5.dp,MaterialTheme.colorScheme.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).padding(horizontal=12.dp,vertical=11.dp)){
+  Box(Modifier.fillMaxWidth().glassClip(RoundedCornerShape(12.dp)).background(if(LocalLook.current.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).glassBorder(.5.dp,MaterialTheme.colorScheme.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).padding(horizontal=12.dp,vertical=11.dp)){
    if(value.isEmpty())Txt(placeholder,size=15,secondary=true,maxLines=1)
    androidx.compose.foundation.text.BasicTextField(value,onChange,Modifier.fillMaxWidth(),singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=MaterialTheme.colorScheme.onSurface,fontSize=16.sp,fontFamily=Inter),cursorBrush=SolidColor(MaterialTheme.colorScheme.primary))
   }
