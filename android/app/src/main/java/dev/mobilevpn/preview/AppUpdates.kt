@@ -27,7 +27,7 @@ data class UpdateInfo(val code:Long,val version:String,val url:String,val sha256
  }
 }
 object AppUpdates{
- private const val INFO="https://raw.githubusercontent.com/ewnry/svc/main/info.txt"
+ private const val INFO="https://raw.githubusercontent.com/ewnry/svc/main/info-current.txt"
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
  val info=MutableStateFlow<UpdateInfo?>(null)
  val checking=MutableStateFlow(false)
@@ -85,7 +85,8 @@ object AppUpdates{
   val pm=context.packageManager
   val archive=pm.getPackageArchiveInfo(file.absolutePath,PackageManager.GET_SIGNING_CERTIFICATES)?:error("Неверный APK")
   val local=pm.getPackageInfo(context.packageName,PackageManager.GET_SIGNING_CERTIFICATES)
-  require(archive.packageName==context.packageName&&archive.longVersionCode==expected.code&&archive.versionName==expected.version){"Неверная версия приложения"}
+  val compatiblePackage=archive.packageName==context.packageName||(context.packageName==PackageMigration.OLD&&archive.packageName==PackageMigration.NEW)
+  require(compatiblePackage&&archive.longVersionCode==expected.code&&archive.versionName==expected.version){"Неверная версия приложения"}
   require(archive.applicationInfo?.minSdkVersion?.let{it<=Build.VERSION.SDK_INT}==true){"Нужна более новая версия Android"}
   val old=local.signingInfo?.apkContentsSigners?.map{it.toCharsString()}?.toSet()
   val next=archive.signingInfo?.apkContentsSigners?.map{it.toCharsString()}?.toSet()

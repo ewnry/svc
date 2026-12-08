@@ -53,7 +53,6 @@ val LocalVpnRuntime=staticCompositionLocalOf<VpnRuntime>{error("Missing runtime"
   if(state=="stopping")return
   if(VpnControl.active()){VpnControl.stop(context);return}
   try{NetworkAccess.requireAccess()}catch(e:IllegalStateException){error=e.message.orEmpty();return}
-  if(store.backend=="Root"){error="Root-режим ещё не подключён. Выберите обычный VPN.";return}
   if(ProfileRepository.config(selected)==null){error="Обновите подписку и выберите сервер.";return}
   VpnControl.start(context,selected)
  }

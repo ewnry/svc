@@ -25,9 +25,11 @@ class SvcVpnService:VpnService(){
  private var startJob:Job?=null
  private var healthJob:Job?=null
  private var networkJob:Job?=null
+ private var rootWatchJob:Job?=null
  private val checkRequests=kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
  @Volatile private var tunnel:ParcelFileDescriptor?=null
  @Volatile private var core:CoreController?=null
+ @Volatile private var rootTunnel:RootTunnel?=null
  @Volatile private var stopping=false
  private var destroyed=false
  private var cleanupDone=false
@@ -63,21 +65,39 @@ class SvcVpnService:VpnService(){
   startJob=scope.launch{
    var phase="config"
    try{
-    check(settings.backend!="Root"){"Root-режим ещё не подключён. Выберите обычный VPN."}
-    check(prepare(this@SvcVpnService)==null){"Откройте SVC и подтвердите разрешение Android на VPN"}
+    val rooted=settings.backend=="Root"
+    if(!rooted)check(prepare(this@SvcVpnService)==null){"Откройте SVC и подтвердите разрешение Android на VPN"}
+    else {
+     val manager=getSystemService(android.net.ConnectivityManager::class.java)
+     check(manager.allNetworks.none{manager.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)==true}){"Отключите другой VPN перед запуском root-режима"}
+    }
     val servers=ProfileRepository.restore(this@SvcVpnService,settings.subscriptions.map{it.name})
     VpnStatus.serverName.value=servers.firstOrNull{it.id==selected}?.name?:"Выбранный сервер"
     val source=ProfileRepository.config(selected)?:error("Сначала обновите подписку и выберите сервер")
-    val config=ConfigAssembler.build(source,settings)
+    var config=ConfigAssembler.build(source,settings)
     ensureActive();Libv2ray.initCoreEnv(filesDir.absolutePath,"")
     val controller=Libv2ray.newCoreController(object:CoreCallbackHandler{override fun startup()=0L;override fun shutdown()=0L;override fun onEmitStatus(code:Long,status:String)=0L})
     ensureActive();core=controller
-    phase="tun"
-    val created=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addAddress("fdfe:dcba:9876::1",126).addRoute("0.0.0.0",0).addRoute("::",0).addDnsServer("1.1.1.1").addDisallowedApplication(packageName).establish()?:error("Android не разрешил VPN")
-    if(!isActive||stopping){created.close();throw CancellationException()}
-    tunnel=created
-    phase="core";controller.startLoop(config,created.fd);ensureActive();check(controller.isRunning){"Ядро не запустилось"}
+    var descriptor=-1
+    if(rooted){
+     phase="root"
+     val port=java.net.ServerSocket(0,0,java.net.InetAddress.getByName("127.0.0.1")).use{it.localPort}
+     val password=java.util.UUID.randomUUID().toString().replace("-","")
+     config=RootTunnel.config(config,port,password)
+     val session=RootTunnel(this@SvcVpnService,port,password,ExpertConfig.mtu(settings));rootTunnel=session
+     session.open();ensureActive()
+    }else{
+     phase="tun"
+     val created=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addAddress("fdfe:dcba:9876::1",126).addRoute("0.0.0.0",0).addRoute("::",0).addDnsServer("1.1.1.1").addDisallowedApplication(packageName).establish()?:error("Android не разрешил VPN")
+     if(!isActive||stopping){created.close();throw CancellationException()}
+     tunnel=created;descriptor=created.fd
+    }
+    phase="core";controller.startLoop(config,descriptor);ensureActive();check(controller.isRunning){"Ядро не запустилось"}
     phase="probe";if(!settings.expert||ExpertConfig.flag(settings,"expertCheckOnConnect",true))check(measure(controller)>=0){"Нет ответа через VPN"};ensureActive()
+    if(rooted){
+     phase="root";val session=rootTunnel?:error("Root-подключение отменено");session.activate();ensureActive()
+     rootWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="Root-туннель остановился. Сеть восстановлена, подключитесь повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}
+    }
     if(stopping)throw CancellationException()
     VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
     healthJob=scope.launch{
@@ -103,6 +123,7 @@ class SvcVpnService:VpnService(){
     VpnStatus.error.value=when(phase){
      "config"->if(e is IllegalArgumentException||e is IllegalStateException)e.message?.takeIf{!it.contains("://")||it.startsWith("Укажите адрес DNS")||it.startsWith("DNS:")}?:"Проверьте DNS и маршрутизацию."else "Не удалось собрать настройки профиля."
      "tun"->"Android не разрешил создать VPN-интерфейс. Подтвердите подключение в SVC."
+     "root"->e.message?.takeIf{it.startsWith("Root")||it.startsWith("Требуется root")||it.startsWith("Не получен root")||it.startsWith("Не найден компонент")||it.startsWith("Не удалось настроить root")}?:"Не удалось включить root-режим. Проверьте разрешение root для SVC."
      "probe"->"Ядро запущено, но нет ответа через VPN. Проверьте сервер и DNS."
      else->"Не удалось запустить ядро с этим профилем. Проверьте правила и geodata."
     }
@@ -113,10 +134,11 @@ class SvcVpnService:VpnService(){
  }
  private fun shutdown(failed:Boolean=false){
   if(stopping||cleanupDone)return
-  stopping=true;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;update("stopping")
+  stopping=true;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;rootWatchJob?.cancel();rootWatchJob=null;update("stopping")
   // VpnService remains system-bound: stopSelf alone does not close its TUN.
   val descriptor=tunnel;tunnel=null;runCatching{descriptor?.close()}
   CoroutineScope(SupervisorJob()+Dispatchers.IO).launch{
+   val root=rootTunnel;rootTunnel=null;runCatching{root?.close()}
    val controller=core;core=null;runCatching{controller?.stopLoop()}
    withContext(Dispatchers.Main){
     VpnStatus.started.value=0L;VpnStatus.latency.value=null;update(if(failed)"error"else"disconnected")

@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import okhttp3.Request
 
 object DeviceIdentity{
- fun originalId(context:Context):String=android.provider.Settings.Secure.getString(context.contentResolver,android.provider.Settings.Secure.ANDROID_ID)?.takeIf{it.isNotBlank()}?:installId(context)
+ fun originalId(context:Context):String=context.getSharedPreferences("device-identity",0).getString("migratedAndroidId",null)?:android.provider.Settings.Secure.getString(context.contentResolver,android.provider.Settings.Secure.ANDROID_ID)?.takeIf{it.isNotBlank()}?:installId(context)
  fun installId(context:Context):String{
   val prefs=context.getSharedPreferences("device-identity",0)
   return synchronized(this){prefs.getString("id",null)?:java.util.UUID.randomUUID().toString().also{prefs.edit().putString("id",it).apply()}}
@@ -25,7 +25,7 @@ object DeviceIdentity{
    "x-device-os" to if(custom)read("identityOs","Android")else "Android",
    "x-ver-os" to if(custom)read("identityVersion",Build.VERSION.RELEASE)else Build.VERSION.RELEASE,
    "x-device-model" to if(custom)read("identityModel",Build.MODEL)else "${Build.MANUFACTURER} ${Build.MODEL}",
-   "x-client-version" to "SVC/0.5.1"
+   "x-client-version" to "SVC/"+context.packageManager.getPackageInfo(context.packageName,0).versionName
   )
   headers.forEach{(key,value)->require(value.length in 1..256&&value.all{it.code in 32..126}){"Используйте латиницу в профиле устройства"};builder.header(key,value)}
   return builder

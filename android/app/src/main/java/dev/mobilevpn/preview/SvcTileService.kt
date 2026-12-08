@@ -10,7 +10,7 @@ class SvcTileService:TileService(){
  override fun onClick(){super.onClick()
   val action={
    if(VpnControl.active())VpnControl.stop(this)
-   else if(android.net.VpnService.prepare(this)!=null||UiStore(this,restoreProfiles=false).backend=="Root"){
+   else if(UiStore(this,restoreProfiles=false).backend!="Root"&&android.net.VpnService.prepare(this)!=null){
     val open=PendingIntent.getActivity(this,5,Intent(this,MainActivity::class.java).setAction(VpnControl.CONNECT_UI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     if(android.os.Build.VERSION.SDK_INT>=34)startActivityAndCollapse(open)else @Suppress("DEPRECATION") startActivityAndCollapse(Intent(this,MainActivity::class.java).setAction(VpnControl.CONNECT_UI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
    }else VpnControl.start(this)

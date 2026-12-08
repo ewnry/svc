@@ -80,3 +80,14 @@ Validation: isolated on-device visual audit across light/dark themes, four conne
 - Live corner changes avoid preference writes until the slider is released.
 
 Validation: 42 isolated on-device Glassy captures across light/dark themes, three rounding values, both home layouts, settings, menus, dialogs and forms. Persistence and unchanged Material shapes verified. Shape remains CornerBasedShape for the lens shader; repeated transformation does not scale corners twice. No claim of native Apple rendering or measured FPS parity.
+
+
+# SVC 0.6.1 / migration bridge 0.6.0
+
+- Root-backed TUN using pinned HEV 2.18.0 arm64 helper and the existing Xray routing/protocol core. Temporary loopback SOCKS5 authentication; dedicated IPv4/IPv6 policy routes and mangle chains.
+- Session cleanup on stop, cancellation, startup failure, application death or helper death. No global firewall flush or persistent DNS changes. LAN addresses bypass the root tunnel.
+- Permanent application ID `dev.ewnry.svc`. Same-signer migration provider transfers decrypted subscription data into the new package's Keystore plus preferences, folders, appearance, custom geo datasets, wallpaper, language and stable device identity.
+- Old updater receives 0.6.0 under the old package through info.txt; bridge/current clients use info-current.txt for 0.6.1. Android confirms installation and old-package removal.
+- Independent Glassy edge-refraction switch and strength page. Turning off the lens retains cached blur/transparency, including navigation and interactive controls.
+
+Validation: root connection without Android VPN transport; external IPv4 HTTPS 204 and IPv6 HTTPS 200; helper-death cleanup; normal Android VPN start/stop regression. Migration restored 703 profiles, encrypted links, selected server and all copied preferences. Edge toggle persisted and blur stayed enabled across 8 light/dark screenshots. No measured FPS claim or universal root-manager compatibility claim.

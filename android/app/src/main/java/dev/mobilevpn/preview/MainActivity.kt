@@ -43,8 +43,9 @@ class MainActivity:ComponentActivity(){
  var profilesReady by remember{mutableStateOf(false)}
  LaunchedEffect(store){store.loadProfiles();profilesReady=true}
  val externalConnect by VpnLaunchRequest.requests.collectAsState()
- LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(request!=null)permission.launch(request)else mock.toggle(store.selected)}}
+ LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(store.backend!="Root"&&request!=null)permission.launch(request)else mock.toggle(store.selected)}}
  AppUpdateUi()
+ PackageMigrationUi()
  CompositionLocalProvider(LocalVpnRuntime provides mock){
  var tab by rememberSaveable{mutableIntStateOf(0)};var page by rememberSaveable{mutableStateOf("")};var dialog by rememberSaveable{mutableStateOf<String?>(null)}
  var detailedReturn by rememberSaveable{mutableStateOf<String?>(null)}
@@ -58,7 +59,7 @@ class MainActivity:ComponentActivity(){
   Box(Modifier.weight(1f)){
    AnimatedContent(if(page.isNotEmpty())page else "tab$tab",transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){route->
     when(route){
-     "tab0"->ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
+     "tab0"->ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.backend!="Root"&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
      "tab1"->ServerHub(store,{action->when{action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
      "services"->ServiceCatalog(store){page="rules"}
      "tab2"->RpcSettings(store,{page=it})
@@ -208,7 +209,7 @@ class MainActivity:ComponentActivity(){
      if(store.mode=="Белый список")Panel{SettingRow("Источник списка","Общественные списки, зависят от оператора",value="Выберем с ядром");Sep();SettingRow("Свои исключения",onClick={message("diagnostics")})}
      Txt("Сейчас вы выбираете поведение будущего клиента. Сетевые правила прототип не применяет.",size=12,secondary=true,maxLines=4)
     }
-    "connection"->{Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Без root, через Android VPN");Sep();ChoiceRow("Без системного VPN",store.backend=="Root",{store.text("backend","Root")},"Через KernelSU · root")};Txt("Root-режим не создаёт системное VPN-подключение. Проверку KernelSU и восстановление сети подключим вместе с сетевым модулем.",size=13,secondary=true,maxLines=6);Panel{SettingRow("Защита при обрыве",subtitle="Настроим после подключения ядра",onClick={message("diagnostics")});Sep();SettingRow("Восстановить сеть",onClick={message("diagnostics")})}}
+    "connection"->{Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Без root, через Android VPN");Sep();ChoiceRow("Без системного VPN",store.backend=="Root",{store.text("backend","Root")},"Требуется root-доступ")};Txt("Root-режим использует отдельный туннель. При остановке сеть восстанавливается автоматически.",size=13,secondary=true,maxLines=6)}
     "dns"->{Panel{listOf("Автоматически","Cloudflare · DoH","Google · DoH","Свой DNS").forEachIndexed{i,option->if(i>0)Sep();ChoiceRow(option,store.dns==option,{store.text("dns",option)})}};if(store.dns=="Свой DNS")OutlinedTextField(store.dnsAddress,{store.text("dnsAddress",it)},label={LocalizedText("Адрес DNS")},placeholder={LocalizedText("https://…/dns-query")},modifier=Modifier.fillMaxWidth(),singleLine=true);Txt("DNS для прямых соединений и туннеля будет применяться согласованно с выбранным режимом.",size=13,secondary=true,maxLines=4)}
     "rules"->RulesPage(store)
     "subscriptions"->{Panel{SettingRow("Личная подписка","Демонстрационный источник",value="6 серверов");Sep();SettingRow("Вторая подписка","Демонстрационный источник",value="4 сервера")};Button({message("addSubscription")},Modifier.fillMaxWidth()){LocalizedText("Добавить подписку")};Txt("В основной версии здесь будут обновление, срок действия и управление источниками. Секретные URL на этом экране не показываются.",size=13,secondary=true,maxLines=5)}

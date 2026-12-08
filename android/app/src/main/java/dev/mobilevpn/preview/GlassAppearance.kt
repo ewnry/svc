@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.dp
             item{Spacer(Modifier.height(28.dp));GGroup(footer="Системная тема следует настройкам Android."){GRow("Как в системе",icon=Icons.Outlined.Settings,onClick={remote.setTheme("system")},trailing={if(theme=="system")GSymbol(Icons.Outlined.Check,null,tint=MaterialTheme.colorScheme.primary)})}}
         }
         "Скругление"->GlassCornerSettings(remote)
+        "Преломление"->GPage("Преломление краёв"){
+            item{GGroup{GRow("Преломление краёв",trailing={GSwitch(remote.edgeRefraction.collectAsState().value,remote::setEdgeRefraction)})}}
+            item{if(remote.edgeRefraction.collectAsState().value)GGroup{Column(Modifier.padding(16.dp)){GText("Сила эффекта");GSlider(refraction/30f,{remote.setLiquidRefraction(it*30f,false)},{remote.setLiquidRefraction(remote.liquidRefraction.value)})}}}
+        }
         "Материал"->GPage("Материал"){
             items(3){i->
                 val values=listOf(Triple("clear","Прозрачный Liquid","Минимум размытия"),Triple("blur","Blur Liquid","Мягкое преломление"),Triple("frosted","Frosted Glass","Плотная матовая поверхность"))
@@ -50,8 +54,7 @@ import androidx.compose.ui.unit.dp
                 GSlider(blur/40f,{remote.setLiquidBlur(it*40f,false)},{remote.setLiquidBlur(remote.liquidBlur.value)})
                 Row{GText("Плотность",Modifier.weight(1f));GText("${(tint*100).toInt()} %",size=15,secondary=true)}
                 GSlider((tint-.08f)/.72f,{remote.setLiquidTint(.08f+it*.72f,false)},{remote.setLiquidTint(remote.liquidTint.value)})
-                Row{GText("Преломление",Modifier.weight(1f));GText(refraction.toInt().toString(),size=15,secondary=true)}
-                GSlider(refraction/30f,{remote.setLiquidRefraction(it*30f,false)},{remote.setLiquidRefraction(remote.liquidRefraction.value)})
+
             }}}
         }
         else->GPage("Оформление"){
@@ -61,6 +64,7 @@ import androidx.compose.ui.unit.dp
             }}
             item{GGroup("ПЕРСОНАЛИЗАЦИЯ"){
                 GRow("Главный экран",icon=Icons.Outlined.Home,onClick={onPage("Главный экран")});GSeparator(50.dp)
+                GRow("Преломление краёв",icon=Icons.Outlined.Tune,onClick={onPage("Преломление")});GSeparator(50.dp)
                 GRow("Скругление",icon=Icons.Outlined.Tune,onClick={onPage("Скругление")});GSeparator(50.dp)
                 GRow("Акцентный цвет",icon=Icons.Outlined.Palette,onClick={onPage("Акцент")});GSeparator(50.dp)
                 GRow("Обои",icon=Icons.Outlined.Wallpaper,onClick={onPage("Обои")});GSeparator(50.dp)

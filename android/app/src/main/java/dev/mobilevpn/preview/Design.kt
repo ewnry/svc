@@ -65,10 +65,11 @@ val Inter=GlassFont
 
  val look=LocalLook.current;val c=MaterialTheme.colorScheme;val source=LocalSource.current
  if(!look.glass||source==null||LocalRpcLook.current.reduceTransparency)return background(if(strong)c.primaryContainer else c.surfaceContainerLow,outline)
+ val edgeRefraction=LocalRpcLook.current.edgeRefraction
  val blur=if(look.material=="Clear")3f else if(look.material=="Frosted")look.blur+12f else look.blur
  val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  val tint=(if(look.dark)Color(0xFF1E2436)else Color.White).copy(alpha=if(look.material=="Frosted").54f else if(look.dark).25f else .30f)
- return this.drawBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(blur.dp.toPx())};lens((6f+look.refraction*.5f).coerceIn(6f,20f).dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
+ return this.drawBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(blur.dp.toPx())};if(edgeRefraction)lens((6f+look.refraction*.5f).coerceIn(6f,20f).dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
 }
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
@@ -173,6 +174,7 @@ val Inter=GlassFont
 
 @Composable fun AppSlider(value:Float,onValue:(Float)->Unit,range:ClosedFloatingPointRange<Float>,label:String){
  if(!LocalLook.current.glass){Slider(value,onValue,valueRange=range);return}
+ val edgeRefraction=LocalRpcLook.current.edgeRefraction
  val updated by rememberUpdatedState(onValue);val source=LocalSource.current;val c=MaterialTheme.colorScheme;val look=LocalLook.current
  var dragging by remember{mutableStateOf(false)};val expansion by animateFloatAsState(if(dragging)1f else 0f,if(look.reduced)snap()else spring(.85f,550f),label="slider grip")
  BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp).semantics{contentDescription=L10n.text(label);progressBarRangeInfo=ProgressBarRangeInfo(value,range);setProgress{updated(it.coerceIn(range));true}}){
@@ -180,7 +182,7 @@ val Inter=GlassFont
   Box(Modifier.fillMaxWidth().height(48.dp).pointerInput(travel,range){awaitEachGesture{val down=awaitFirstDown();dragging=true;down.consume();fun apply(x:Float){updated(range.start+((x-16.dp.toPx())/travel).coerceIn(0f,1f)*(range.endInclusive-range.start))};try{apply(down.position.x);while(true){val p=awaitPointerEvent().changes.firstOrNull{it.id==down.id}?:break;apply(p.position.x);p.consume();if(!p.pressed)break}}finally{dragging=false}}},contentAlignment=Alignment.CenterStart){
    Box(Modifier.fillMaxWidth().height(6.dp).background(c.onSurface.copy(alpha=.15f),CircleShape))
    Box(Modifier.fillMaxWidth(fraction).height(6.dp).background(c.primary,CircleShape))
-   val glass=if(source==null)Modifier.background(Color.White,CircleShape)else Modifier.drawBackdrop(source,{CircleShape},effects={blur(3.dp.toPx());lens(5.dp.toPx(),(5+10*expansion).dp.toPx())},highlight={Highlight.Default.copy(width=1.dp)},onDrawSurface={drawRect(Color.White.copy(alpha=.72f-.25f*expansion))})
+   val glass=if(source==null)Modifier.background(Color.White,CircleShape)else Modifier.drawBackdrop(source,{CircleShape},effects={blur(3.dp.toPx());if(edgeRefraction)lens(5.dp.toPx(),(5+10*expansion).dp.toPx())},highlight={Highlight.Default.copy(width=1.dp)},onDrawSurface={drawRect(Color.White.copy(alpha=.72f-.25f*expansion))})
    Box(Modifier.offset{IntOffset((fraction*travel).roundToInt(),0)}.size(32.dp,26.dp).graphicsLayer{scaleX=1f+.18f*expansion;scaleY=1f+.2f*expansion}.then(glass))
   }
  }
@@ -205,6 +207,7 @@ val Inter=GlassFont
 }
 
 @Composable fun RpcToggle(checked:Boolean,onChange:(Boolean)->Unit){
+ val edgeRefraction=LocalRpcLook.current.edgeRefraction
  val look=LocalLook.current;if(!look.glass){Switch(checked,onChange);return}
  val choose by rememberUpdatedState(onChange);val current by rememberUpdatedState(checked)
  var drag by remember{mutableStateOf<Float?>(null)};var pressed by remember{mutableStateOf(false)};var speed by remember{mutableFloatStateOf(0f)}
@@ -221,7 +224,7 @@ val Inter=GlassFont
   Box(Modifier.size(64.dp,28.dp).graphicsLayer{scaleX=tapScale;scaleY=tapScale}){
    Box(Modifier.size(80.dp,48.dp).align(Alignment.Center).layerBackdrop(track),contentAlignment=Alignment.Center){Box(Modifier.size(64.dp,28.dp).background(lerp(off,on,progress),CircleShape))}
    val deformation=(speed/2500f).coerceIn(-.15f,.15f)*grip
-   val optical=Modifier.drawBackdrop(combined,{CircleShape},effects={blur(8.dp.toPx()*(1f-grip));lens(5.dp.toPx()*grip,10.dp.toPx()*grip,chromaticAberration=true)},highlight={Highlight.Ambient.copy(width=.33.dp,blurRadius=.17.dp,alpha=grip)},shadow={Shadow(radius=4.dp,color=Color.Black.copy(alpha=.08f))},innerShadow={InnerShadow(radius=4.dp*grip,alpha=grip)},layerBlock={scaleX=1f+.5f*grip+abs(deformation);scaleY=1f+.5f*grip-abs(deformation)*.4f},onDrawSurface={drawRect(Color.White.copy(alpha=(1f-grip).coerceIn(0f,1f)))})
+   val optical=Modifier.drawBackdrop(combined,{CircleShape},effects={blur(8.dp.toPx()*(1f-grip));if(edgeRefraction)lens(5.dp.toPx()*grip,10.dp.toPx()*grip,chromaticAberration=true)},highlight={Highlight.Ambient.copy(width=.33.dp,blurRadius=.17.dp,alpha=grip)},shadow={Shadow(radius=4.dp,color=Color.Black.copy(alpha=.08f))},innerShadow={InnerShadow(radius=4.dp*grip,alpha=grip)},layerBlock={scaleX=1f+.5f*grip+abs(deformation);scaleY=1f+.5f*grip-abs(deformation)*.4f},onDrawSurface={drawRect(Color.White.copy(alpha=(1f-grip).coerceIn(0f,1f)))})
    Box(Modifier.align(Alignment.CenterStart).offset{IntOffset((2.dp+20.dp*progress).roundToPx(),0)}.size(40.dp,24.dp).then(optical))
   }
  }
