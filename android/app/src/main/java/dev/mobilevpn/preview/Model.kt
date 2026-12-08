@@ -32,6 +32,7 @@ val demoServers=mutableStateListOf<Server>()
  private fun read(k:String,d:String)=prefs.getString(k,d)?:d
  fun preference(k:String,d:String)=read(k,d)
  fun floatPreference(k:String,d:Float)=prefs.getFloat(k,d)
+ var homeRevision by mutableIntStateOf(0);private set
  var expert by mutableStateOf(prefs.getBoolean("expert",false));private set
  var design by mutableStateOf(read("design","material"));private set
  var theme by mutableStateOf(read("theme","system"));private set
@@ -63,7 +64,7 @@ val demoServers=mutableStateListOf<Server>()
  }
  fun updateMetadata(sub:Subscription){subscriptions=subscriptions.map{if(it.name==sub.name)sub else it};val data=JSONObject();sub.expiresAt?.let{data.put("expire",it)};sub.usedBytes?.let{data.put("used",it)};sub.limitBytes?.let{data.put("total",it)};prefs.edit().putString("meta:${sub.name}",data.toString()).apply()}
  fun replaceServers(source:String,servers:List<Server>){demoServers.removeAll{it.source==source};demoServers.addAll(servers.filter{it.id !in prefs.getStringSet("removedServers",emptySet())!!});order=order+servers.map{it.id}.filter{it !in order};if(demoServers.none{it.id==selected}&&servers.isNotEmpty())text("server",servers.first().id)}
- fun text(key:String,value:String){prefs.edit().putString(key,value).apply();when(key){"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
+ fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
  fun number(key:String,value:Float){prefs.edit().putFloat(key,value).apply();when(key){"blur"->blur=value;"refraction"->refraction=value}}
  fun toggle(key:String,value:Boolean){prefs.edit().putBoolean(key,value).apply();when(key){"expert"->expert=value;"motion"->reduceMotion=value;"lan"->localNetwork=value}}
  fun favorite(id:String){favorites=if(id in favorites)favorites-id else favorites+id;prefs.edit().putStringSet("favorites",favorites).apply()}

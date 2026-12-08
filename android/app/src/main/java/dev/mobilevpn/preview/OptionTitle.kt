@@ -14,6 +14,9 @@ fun optionQualifier(label:String):Pair<String,String>?=when(label){
  "Прокси · GET"->"Прокси" to "GET"
  "Прокси · HEAD"->"Прокси" to "HEAD"
  "Cloudflare · DoH"->"Cloudflare" to "DoH"
+ "Google · запасной"->"Google" to "Запасной"
+ "Happ · по умолчанию"->"Happ" to "По умолчанию"
+ "Системный · автоматически"->"Системный" to "Автоматически"
  "Google · DoH"->"Google" to "DoH"
  else->null
 }

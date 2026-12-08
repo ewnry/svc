@@ -58,3 +58,15 @@ Validation: full private Quattro fixture parsed into 703 selectable profiles inc
 - Subscription errors distinguish HTML, unsupported protocols, HTTP responses and timeouts.
 
 Validation: full private Quattro fixture parsed into 703 selectable profiles including 11 explicitly named REALITY. Native config and actual HTTPS proxy checks passed for a named REALITY node and Hysteria2. Per-subscription User-Agent/device isolation passed. Ten English screens captured across Material and Glassy; English/Russian switching and dynamic labels passed. Provider server names, user-created content and provider-authored messages retain their original language.
+
+
+# SVC 0.5.0
+
+- Three curated Material home layouts: Classic, Orbit and Compact. Two Glassy layouts: Classic and Floating.
+- Finished layouts replace separate button-shape and server-position options. The server card stays above navigation, including Material Compact.
+- Full previews use the actual screen components; style choices are saved independently for Material and Glassy.
+- Removed heavy preview label backgrounds in Glassy and corrected connected preview states, status icons and selection indicators.
+- Horizontal layouts keep connection controls visible; compact layouts group time and latency with the connect button.
+- Added the Fallback qualifier to the alternate Google probe endpoint.
+
+Validation: isolated on-device visual audit across light/dark themes, four connection states, narrow screens with larger text, and constrained landscape layouts. Removed-style fallback and independent style persistence checked. These are UI simulations, not additional VPN/network compatibility claims.

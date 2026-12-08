@@ -25,7 +25,7 @@ object DeviceIdentity{
    "x-device-os" to if(custom)read("identityOs","Android")else "Android",
    "x-ver-os" to if(custom)read("identityVersion",Build.VERSION.RELEASE)else Build.VERSION.RELEASE,
    "x-device-model" to if(custom)read("identityModel",Build.MODEL)else "${Build.MANUFACTURER} ${Build.MODEL}",
-   "x-client-version" to "SVC/0.4.0"
+   "x-client-version" to "SVC/0.5.0"
   )
   headers.forEach{(key,value)->require(value.length in 1..256&&value.all{it.code in 32..126}){"Используйте латиницу в профиле устройства"};builder.header(key,value)}
   return builder

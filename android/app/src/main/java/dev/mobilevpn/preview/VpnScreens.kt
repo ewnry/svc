@@ -36,23 +36,25 @@ import androidx.compose.ui.unit.*
  }
 }
 
-@Composable fun ConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit){
+@Composable fun LegacyConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit){
  val available by NetworkAccess.available.collectAsState();val blocked by NetworkAccess.blocked.collectAsState()
- val mock=LocalVpnRuntime.current;val busy=mock.state=="connecting";val connected=mock.state=="connected"
- val caption=if(mock.state=="stopping")"Отключение…"else if(busy)mock.stage else if(connected)"Отключиться" else "Подключиться"
+ val mock=LocalVpnRuntime.current;val preview=LocalHomePreview.current;val state=if(preview)LocalHomePreviewState.current else mock.state;val busy=state in listOf("connecting","stopping");val connected=state=="connected"
+ val stage=if(state=="stopping")"Отключение…"else if(preview)"Запускаем VPN"else mock.stage
+ val elapsed=if(preview)"00:12:48"else mock.elapsed
+ val caption=if(state=="stopping")"Отключение…"else if(busy)stage else if(connected)"Отключиться" else "Подключиться"
  val look=LocalLook.current;val c=MaterialTheme.colorScheme;val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState();val scale by animateFloatAsState(if(pressed).95f else 1f,spring(.83f,500f),label="power")
  if(look.glass){
   Column(Modifier.fillMaxSize().padding(horizontal=24.dp)){
    Txt("SVC",Modifier.padding(top=20.dp),size=34,bold=true)
    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-    AnimatedContent(if(connected&&!available)"Ожидание сети…"else if(connected&&blocked)"Нет доступа к сети"else if(connected)"Подключено"else if(busy)"Подключение…"else"Не подключено",label="connection status"){Txt(it,size=26,bold=true)}
-    Txt(if(connected)mock.elapsed else if(busy)mock.stage else "Simple VPN Client",Modifier.padding(top=8.dp),size=15,secondary=true)
+    AnimatedContent(if(state=="stopping")"Отключение…"else if(connected&&!available&&!preview)"Ожидание сети…"else if(connected&&blocked&&!preview)"Нет доступа к сети"else if(connected)"Подключено"else if(busy)"Подключение…"else"Не подключено",label="connection status"){Txt(it,size=26,bold=true)}
+    Txt(if(connected)elapsed else if(busy)stage else "Simple VPN Client",Modifier.padding(top=8.dp),size=15,secondary=true)
     Spacer(Modifier.height(32.dp))
-    Box(Modifier.size(176.dp).graphicsLayer{scaleX=scale;scaleY=scale}.chrome(CircleShape).clip(CircleShape).clickable(interaction,null,onClick=connect).semantics{contentDescription=caption},contentAlignment=Alignment.Center){
+    Box((if(homeShape(store)=="wide")Modifier.fillMaxWidth().height(100.dp)else Modifier.size(176.dp)).graphicsLayer{scaleX=scale;scaleY=scale}.chrome(homeButtonShape(homeShape(store),true)).clip(homeButtonShape(homeShape(store),true)).clickable(interaction,null,onClick=connect).semantics{contentDescription=caption},contentAlignment=Alignment.Center){
      if(busy)AppActivityIndicator(Modifier.size(52.dp),color=c.primary,strokeWidth=3.dp)
      if(!busy)VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,null,Modifier.size(62.dp),if(connected)c.primary else c.onSurface)
     }
-    AnimatedContent(if(busy)"Отменить"else caption,label="connection action"){Txt(it,Modifier.padding(top=22.dp).clip(CircleShape).clickable(onClick=connect).padding(horizontal=16.dp,vertical=8.dp),size=17,bold=true,color=c.primary)}
+    AnimatedContent(if(state=="stopping")caption else if(busy)"Отменить"else caption,label="connection action"){Txt(it,Modifier.padding(top=22.dp).clip(CircleShape).clickable(onClick=connect).padding(horizontal=16.dp,vertical=8.dp),size=17,bold=true,color=c.primary)}
     Spacer(Modifier.height(24.dp))
     Row(Modifier.chrome(CircleShape).clip(CircleShape).clickable(onClick=tunnel).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Txt(store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.padding(start=8.dp).size(16.dp))}
    }
@@ -60,9 +62,9 @@ import androidx.compose.ui.unit.*
  }else{
   Column(Modifier.fillMaxSize().padding(horizontal=24.dp).verticalScroll(rememberScrollState())){
    Txt("Подключение",Modifier.padding(top=20.dp),size=32,bold=true)
-   Row(Modifier.padding(top=12.dp).clip(CircleShape).background(c.surfaceContainerHigh).padding(horizontal=12.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(6.dp).background(c.outline,CircleShape));Txt(if(connected)mock.elapsed else if(busy)mock.stage else "Отключено",Modifier.padding(start=8.dp),size=12,secondary=true)}
+   Row(Modifier.padding(top=12.dp).clip(CircleShape).background(c.surfaceContainerHigh).padding(horizontal=12.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(6.dp).background(c.outline,CircleShape));Txt(if(connected)elapsed else if(busy)stage else "Отключено",Modifier.padding(start=8.dp),size=12,secondary=true)}
    Spacer(Modifier.height(52.dp))
-   Box(Modifier.fillMaxWidth().height(222.dp).graphicsLayer{scaleX=scale;scaleY=scale}.background(c.primaryContainer,RoundedCornerShape(topStart=68.dp,topEnd=68.dp,bottomEnd=24.dp,bottomStart=68.dp)).clip(RoundedCornerShape(68.dp)).clickable(interaction,null,onClick=connect),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){if(busy)AppActivityIndicator(Modifier.size(68.dp),color=c.onPrimaryContainer)else VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,null,Modifier.size(68.dp),c.onPrimaryContainer);Txt(caption,Modifier.padding(top=18.dp),size=22,bold=true,color=c.onPrimaryContainer)}}
+   Box((if(homeShape(store) in listOf("circle","square"))Modifier.size(222.dp).align(Alignment.CenterHorizontally)else Modifier.fillMaxWidth().height(if(homeShape(store)=="wide")120.dp else 222.dp)).graphicsLayer{scaleX=scale;scaleY=scale}.background(c.primaryContainer,homeButtonShape(homeShape(store),false)).clip(homeButtonShape(homeShape(store),false)).clickable(interaction,null,onClick=connect),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){if(busy)AppActivityIndicator(Modifier.size(68.dp),color=c.onPrimaryContainer)else VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,null,Modifier.size(if(homeShape(store)=="wide")38.dp else 68.dp),c.onPrimaryContainer);Txt(caption,Modifier.padding(top=if(homeShape(store)=="wide")8.dp else 18.dp),size=if(homeShape(store)=="wide")18 else 22,bold=true,color=c.onPrimaryContainer)}}
    Spacer(Modifier.height(30.dp));Txt("Ваш маршрут",size=13,secondary=true)
    Row(Modifier.fillMaxWidth().padding(top=8.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick=tunnel).padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){Txt(store.mode,Modifier.weight(1f),size=20,bold=true);VIcon(Icons.Outlined.AltRoute,null,Modifier.size(24.dp),c.primary)}
   }
@@ -71,7 +73,7 @@ import androidx.compose.ui.unit.*
 
 @Composable fun SelectedServer(store:UiStore,onClick:()->Unit){
  val runtime=LocalVpnRuntime.current
- val server=demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
+ val server=if(LocalHomePreview.current)Server("preview","Нидерланды · Амстердам","🇳🇱","Моя подписка","VLESS · REALITY",42)else demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
  Row(Modifier.fillMaxWidth().padding(horizontal=24.dp).padding(top=8.dp,bottom=0.dp).chrome(if(glass)CircleShape else RoundedCornerShape(24.dp)).clip(CircleShape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
   Flag(server.flag);ServerIdentity(server,Modifier.weight(1f),selected=true,showSource=true,onSelect=onClick);Box(Modifier.size(48.dp).clip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription=L10n.text("Проверить выбранный сервер")},contentAlignment=Alignment.Center){if(server.id in runtime.checking)AppActivityIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
  }
@@ -240,18 +242,19 @@ import androidx.compose.ui.unit.*
 
 @Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
- val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
  Column(Modifier.fillMaxSize()){
   PageHeader(title,back=back)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
    when(page){
     "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
+    "home-style"->HomeStyleSettings(store)
     "spoofer"->SpooferSettings(store)
     "language"->LanguageSettings()
     "updates"->AppUpdateSettings()
     "controls"->VpnControlSettings(store)
     "probe"->ProbeSettings(store)
-    "appearance"->RpcAppearance(store)
+    "appearance"->RpcAppearance(store){message("open:$it")}
     "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}}}
     "connection"->Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Стандартное подключение Android");Sep();ChoiceRow("Скрытый · Root",store.backend=="Root",{store.text("backend","Root")},"Без системного VPN-подключения")}
     "dns"->{Panel{listOf("Автоматически","Cloudflare · DoH","Google · DoH","Свой DNS").forEachIndexed{i,label->if(i>0)Sep();ChoiceRow(label,store.dns==label,{if(label=="Свой DNS"){dnsInput=store.dnsAddress;dnsEditor=true}else store.text("dns",label)})}};if(store.dns=="Свой DNS")SettingRow("Адрес DNS",value=store.dnsAddress.ifBlank{"Не задан"},onClick={dnsInput=store.dnsAddress;dnsEditor=true})}
@@ -263,9 +266,10 @@ import androidx.compose.ui.unit.*
  if(dnsEditor)AppDialog("Свой DNS",{dnsEditor=false}){AppField(dnsInput,{dnsInput=it},"IP или HTTPS-адрес","1.1.1.1");Action("Сохранить",Modifier.fillMaxWidth(),runCatching{DnsAddress.normalize(dnsInput)}.isSuccess){store.text("dnsAddress",DnsAddress.normalize(dnsInput));store.text("dns","Свой DNS");dnsEditor=false}}
 }
 
-@Composable fun RpcAppearance(store:UiStore){
+@Composable fun RpcAppearance(store:UiStore,open:(String)->Unit={}){
  var colorPrompt by remember{mutableStateOf(false)};var hex by remember{mutableStateOf(store.accent.takeIf{it!="system"}?:"#007AFF")}
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){DesignTile("Material",false,store.design=="material",Modifier.weight(1f)){store.text("design","material")};DesignTile("Glassy",true,store.design=="glassy",Modifier.weight(1f)){store.text("design","glassy")}}
+ Panel{SettingRow("Главный экран",icon=Icons.Outlined.Home,onClick={open("home-style")})}
  GroupCaption("ЦВЕТОВАЯ ТЕМА")
  Panel{listOf("light" to "Светлая","dark" to "Тёмная","system" to "Как в системе").forEachIndexed{i,(key,label)->if(i>0)Sep();ChoiceRow(label,store.theme==key,{store.text("theme",key)})}}
  GroupCaption("АКЦЕНТ")

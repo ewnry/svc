@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
                 GRow("Цветовая тема",icon=Icons.Outlined.Palette,value=when(theme){"light"->"Светлая";"dark"->"Тёмная";else->"Системная"},onClick={onPage("Цветовая тема")})
             }}
             item{GGroup("ПЕРСОНАЛИЗАЦИЯ"){
+                GRow("Главный экран",icon=Icons.Outlined.Home,onClick={onPage("Главный экран")});GSeparator(50.dp)
                 GRow("Акцентный цвет",icon=Icons.Outlined.Palette,onClick={onPage("Акцент")});GSeparator(50.dp)
                 GRow("Обои",icon=Icons.Outlined.Wallpaper,onClick={onPage("Обои")});GSeparator(50.dp)
                 GRow("Материал",icon=Icons.Outlined.Palette,value=when(preset){"clear"->"Прозрачный";"frosted"->"Frosted";else->"Blur Liquid"},onClick={onPage("Материал")})
