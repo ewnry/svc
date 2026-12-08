@@ -1,17 +1,17 @@
 {
-  "versionCode": 12,
-  "versionName": "0.6.1",
+  "versionCode": 13,
+  "versionName": "0.6.2",
   "changelog": [
-    "Рабочий root-режим с отдельным туннелем и автоматическим восстановлением сети.",
-    "Новый пакет dev.ewnry.svc с переносом подписок, серверов и настроек из старой SVC.",
-    "Отдельный переключатель преломления краёв Glassy: блюр остаётся при отключённой линзе."
+    "Раздел «О приложении» со ссылками на Telegram @altwinnery и GitHub ewnry/svc.",
+    "Полоса оставшегося трафика или срока подписки вместо лишней подсказки.",
+    "Автоматический выбор единиц трафика: ГБ, ТБ и выше."
   ],
   "changelogEn": [
-    "Root mode with a dedicated tunnel and automatic network cleanup.",
-    "New dev.ewnry.svc package with subscription, server and settings migration.",
-    "Separate Glassy edge-refraction switch; blur remains when the lens is disabled."
+    "About page with links to Telegram @altwinnery and GitHub ewnry/svc.",
+    "Remaining traffic or subscription time bar replaces the redundant hint.",
+    "Automatic traffic units, including GB, TB and higher."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.1-preview/SVC-0.6.1-release.apk",
-  "sha256": "db011bbb8499286933c6acf1c453151b1ca0f330aed53bc78b3870200e1db719",
-  "size": 30894721
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.2-preview/SVC-0.6.2-release.apk",
+  "sha256": "11ed421aaf3059ec51e936114cf4ca1469d3b86d07c7ce4868b5a92c10816baf",
+  "size": 30899765
 }
