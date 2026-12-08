@@ -1,19 +1,19 @@
 {
-  "versionCode": 10,
-  "versionName": "0.5.1",
+  "versionCode": 11,
+  "versionName": "0.6.0",
   "changelog": [
-    "Настройка скругления Glassy с готовыми вариантами, ползунком и живым превью.",
-    "Единый контур кнопок, карточек, меню, диалогов и докбара.",
-    "Более заметное преломление по краям стеклянных контролов.",
-    "Material сохраняет свои стандартные формы."
+    "Подготовка переноса на новую SVC: установите следующее обновление и перенесите данные.",
+    "Рабочий root-режим с отдельным туннелем и автоматическим восстановлением сети.",
+    "Новый пакет dev.ewnry.svc с переносом подписок, серверов и настроек из старой SVC.",
+    "Отдельный переключатель преломления краёв Glassy: блюр остаётся при отключённой линзе."
   ],
   "changelogEn": [
-    "Glassy corner rounding with presets, a slider and a live preview.",
-    "Consistent outlines for buttons, cards, menus, dialogs and the dock.",
-    "More visible refraction along glass control edges.",
-    "Material retains its standard shapes."
+    "Migration bridge: install the next update and transfer your SVC data.",
+    "Root mode with a dedicated tunnel and automatic network cleanup.",
+    "New dev.ewnry.svc package with subscription, server and settings migration.",
+    "Separate Glassy edge-refraction switch; blur remains when the lens is disabled."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.5.1-preview/SVC-0.5.1-release.apk",
-  "sha256": "d8323510f5661ae13cfafb15471a6b1237dfa879e58fbfb4502e6fd44902e26d",
-  "size": 30762166
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.0-preview/SVC-0.6.0-migration.apk",
+  "sha256": "9158ade50009cfc215d54ad37db988f4caabab690a55bbb980bfb9556a6d9ab8",
+  "size": 30887673
 }

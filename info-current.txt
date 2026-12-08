@@ -1,0 +1,17 @@
+{
+  "versionCode": 12,
+  "versionName": "0.6.1",
+  "changelog": [
+    "Рабочий root-режим с отдельным туннелем и автоматическим восстановлением сети.",
+    "Новый пакет dev.ewnry.svc с переносом подписок, серверов и настроек из старой SVC.",
+    "Отдельный переключатель преломления краёв Glassy: блюр остаётся при отключённой линзе."
+  ],
+  "changelogEn": [
+    "Root mode with a dedicated tunnel and automatic network cleanup.",
+    "New dev.ewnry.svc package with subscription, server and settings migration.",
+    "Separate Glassy edge-refraction switch; blur remains when the lens is disabled."
+  ],
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.1-preview/SVC-0.6.1-release.apk",
+  "sha256": "db011bbb8499286933c6acf1c453151b1ca0f330aed53bc78b3870200e1db719",
+  "size": 30894721
+}
