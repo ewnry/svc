@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
  namespace = "dev.mobilevpn.preview"
  compileSdk = 35
- defaultConfig { applicationId = "dev.mobilevpn.preview"; minSdk = 33; targetSdk = 35; versionCode = 3; versionName = "0.3-core"; testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
+ defaultConfig { applicationId = "dev.mobilevpn.preview"; minSdk = 33; targetSdk = 35; versionCode = 4; versionName = "0.3.1"; testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
  buildFeatures { compose = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }

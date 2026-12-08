@@ -27,7 +27,7 @@ import androidx.compose.material.icons.outlined.*
   val checked=remember(revision){ExpertConfig.flag(store,key,default)}
   SettingRow(label,trailing={if(LocalLook.current.glass)GSwitch(checked,{set(key,it.toString())})else AppSwitch(checked){set(key,it.toString())}})
  }
- @Composable fun value(key:String,label:String,default:String){SettingRow(label,value=remember(revision){store.preference(key,default)},onClick={picker=key})}
+ @Composable fun value(key:String,label:String,default:String){val values=when(key){"expertMtu"->listOf("1280","1400","1420","1500");"expertDnsQuery"->listOf("UseIP","UseIPv4","UseIPv6");else->listOf("AsIs","IPIfNonMatch","IPOnDemand")};SettingChoice(label,values.map{it to it},remember(revision){store.preference(key,default)}){set(key,it)}}
  if(!store.expert){Panel{ExpertModeToggle(store)};return}
  when(page){
   "advanced/identity"->DeviceIdentitySettings(store)
@@ -36,7 +36,7 @@ import androidx.compose.material.icons.outlined.*
    Txt("Изменения соединения применяются после переподключения.",size=13,secondary=true,maxLines=3)
   }
   "advanced/routing"->{
-   Panel{SettingRow("Режим",value=store.mode,onClick={open("tunnel")});Sep();SettingRow("Профиль обхода РФ",value=currentPreset.name,onClick={picker="preset"});Sep();SettingRow("Порядок правил",value=currentPreset.order(store).joinToString(" → "){it.replaceFirstChar{c->c.uppercaseChar()}},onClick={picker="order"})}
+   Panel{SettingRow("Режим",value=store.mode,onClick={open("tunnel")});Sep();SettingChoice("Профиль обхода РФ",RoutingPresets.all(store).filter{it.id!="whitelist"}.map{it.id to it.name},currentPreset.id){set("rfPreset",it)};Sep();SettingChoice("Порядок правил",listOf("block,direct,proxy","block,proxy,direct","direct,block,proxy","direct,proxy,block","proxy,block,direct","proxy,direct,block").map{it to it.split(',').joinToString(" → "){group->when(group){"block"->"Блокировать";"direct"->"Напрямую";else->"VPN"}}},currentPreset.order(store).joinToString(",")){set("route:${currentPreset.id}:order",it)}}
    Panel{listOf("block" to "Block","direct" to "Direct","proxy" to "Proxy").forEachIndexed{i,(key,label)->if(i>0)Sep();SettingRow(label,value="${currentPreset.list(key,store).size}",onClick={input=currentPreset.list(key,store).joinToString("\n");picker="rules:$key"})}}
    Panel{SettingRow("Создать профиль",icon=Icons.Outlined.Add,onClick={profileDraft=currentPreset.snapshot(store).put("id","custom-"+java.util.UUID.randomUUID()).put("name","Мой профиль");input=profileDraft!!.toString(2);picker="profile"});if(currentPreset.id.startsWith("custom-")){Sep();SettingRow("Редактировать профиль",onClick={profileDraft=currentPreset.snapshot(store);input=profileDraft!!.toString(2);picker="profile"});Sep();SettingRow("Удалить профиль",onClick={RoutingPresets.delete(store,currentPreset.id);set("rfPreset","svc")})}}
    Panel{value("expertDomainStrategy","Стратегия доменов","IPIfNonMatch");Sep();flag("expertSniffing","Определять домены",true)}

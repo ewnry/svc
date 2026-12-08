@@ -1,0 +1,14 @@
+# SVC 0.3.1
+
+- Full-resolution raster cache for the static blurred wallpaper; live control refraction retained.
+- Standard blurred content surfaces avoid redundant per-card lens, shadow and highlight passes.
+- Glassy anchored menus ported from RPC; separate loading indicators and corrected control icons.
+- Notification shows server, HTTPS delay through VPN, elapsed time, check and disconnect actions. Automatic checks every 20 seconds after completion.
+- Service-owned server switching and reconnect after a default-network change, with a second HTTPS check endpoint.
+- Actual diagnostics replace placeholder actions; network availability and blocked-state handling corrected.
+
+## Validation
+
+Device debug-build transition stress test: Glassy median frame duration improved from about 34 ms to 20 ms; p95 from about 71 ms to 50 ms. Material median about 10 ms. This is not a stable 60 FPS guarantee or an isolated benchmark.
+
+On-device checks passed: default-network and LTE multi-site internet probes, notification refresh/actions/disconnect, switch to another reachable live server, simulated network-change recovery. Earlier RF routing test confirmed Russian-site direct traffic and different proxy egress for an external-IP endpoint. Physical Wi-Fi/LTE handover and all operator restrictions are not comprehensively verified.

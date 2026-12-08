@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.kyant.backdrop.backdrops.*
 import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.*
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,24 +50,30 @@ class Remote(val store:UiStore){
 
 @Composable fun RpcNativeScope(store:UiStore,content:@Composable ()->Unit){
  val remote=remember(store){Remote(store)};SideEffect{remote.sync()}
- val look=LocalLook.current;val source=LocalSource.current!!;val cache=rememberGlassRenderCache(source,store.blur);val modal=remember{RpcModalState()}
+ val look=LocalLook.current;val source=LocalSource.current!!
+ val wallpaper by remote.wallpaper.collectAsState();val wallpaperBlur by remote.wallpaperBlur.collectAsState();val wallpaperDim by remote.wallpaperDim.collectAsState();val loaded by WallpaperRenderGeneration.value.collectAsState()
+ val cache=rememberGlassRenderCache(source,store.blur,listOf(wallpaper,wallpaperBlur,wallpaperDim,look.dark,loaded),look.glass);val modal=remember{RpcModalState()};val overlay=remember{RpcOverlay()}
  val nativeLook=RpcLook(look.glass,look.dark,remote.reduceTransparency.collectAsState().value,look.reduced,store.accent!="system",look.material.lowercase(),look.blur,remote.liquidTint.collectAsState().value,look.refraction)
- CompositionLocalProvider(LocalRpcLook provides nativeLook,LocalGlassRenderCache provides cache,LocalRpcModal provides modal,LocalVpnRemote provides remote){Box(Modifier.fillMaxSize()){content();RpcModalHost(modal)}}
+ CompositionLocalProvider(LocalRpcLook provides nativeLook,LocalGlassRenderCache provides cache,LocalRpcModal provides modal,LocalRpcOverlay provides overlay,LocalVpnRemote provides remote){Box(Modifier.fillMaxSize()){content();GlassMenuHost(overlay);RpcModalHost(modal)}}
 }
 
 @Composable fun Modifier.rpcBackdropSource(enabled:Boolean=true):Modifier{
  val source=LocalBackdrop.current;val cache=LocalGlassRenderCache.current;return if(enabled&&LocalRpcLook.current.glassy&&source!=null){if(cache!=null&&source===cache.original)this.layerBackdrop(cache.filtered).layerBackdrop(source)else this.layerBackdrop(source)}else this
 }
 
-@Composable fun Modifier.rpcChrome(shape:Shape,clear:Boolean=false):Modifier{
+@Composable fun Modifier.rpcChrome(shape:Shape,clear:Boolean=false,refract:Boolean=true):Modifier{
  val look=LocalRpcLook.current;val colors=MaterialTheme.colorScheme;val source=LocalBackdrop.current
  if(!look.glassy||look.reduceTransparency||source==null)return background(colors.surfaceContainerHigh,shape)
  val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
- val chrome=remember(look,colors,source,shape,cache){val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint);Modifier.drawBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(Build.VERSION.SDK_INT>=33)lens(10.dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},shadow={Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))},onDrawSurface={drawRect(tint)})}
+ if(!refract){
+  val surface=remember(look,colors,source,shape,cache){Modifier.drawPlainBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())}},onDrawSurface={drawRect((if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint))}).border(.5.dp,colors.onSurface.copy(alpha=.12f),shape)}
+  return then(surface)
+ }
+ val chrome=remember(look,colors,source,shape,cache,refract){val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint);Modifier.drawBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(refract&&Build.VERSION.SDK_INT>=33)lens(10.dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},shadow={Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))},onDrawSurface={drawRect(tint)})}
  return then(chrome)
 }
 
-@Composable fun RpcGlassMenu(expanded:Boolean,onDismiss:()->Unit,content:@Composable ColumnScope.()->Unit){if(expanded)RpcSheet("Выбор",onDismiss,content)}
+
 
 @Composable fun GPage(title:String,content:LazyListScope.()->Unit){
  Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){LazyColumn(Modifier.widthIn(max=760.dp).fillMaxHeight(),contentPadding=PaddingValues(start=20.dp,end=20.dp,bottom=24.dp)){item{GText(title,Modifier.padding(top=8.dp,bottom=14.dp),size=34,weight=FontWeight.Bold)};content()}}

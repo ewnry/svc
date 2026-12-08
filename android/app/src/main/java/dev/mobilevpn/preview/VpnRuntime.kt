@@ -26,6 +26,12 @@ val LocalVpnRuntime=staticCompositionLocalOf<VpnRuntime>{error("Missing runtime"
  var batchDone by mutableIntStateOf(0);private set
  var batchTotal by mutableIntStateOf(0);private set
  private var batch:Job?=null
+ fun selectServer(id:String){
+  if(store.selected==id)return
+  store.text("server",id)
+  if(!VpnControl.active())return
+  VpnControl.switchServer(context,id)
+ }
  private val singles=mutableMapOf<String,Job>()
  private var permits=Semaphore(4)
  private var permitCount=4

@@ -35,6 +35,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import kotlin.math.*
 
+internal object WallpaperRenderGeneration{val value=kotlinx.coroutines.flow.MutableStateFlow(0);fun loaded(){value.value++}}
 private object WallpaperCache{
  private val mutex=Mutex()
  private val images=object:android.util.LruCache<String,ImageBitmap>(48*1024*1024){override fun sizeOf(key:String,image:ImageBitmap)=image.width*image.height*4}
@@ -48,7 +49,7 @@ private fun wallpaperKey(value:String)=when(value){"azure"->"sky";"violet"->"dus
 @Composable fun GlassWallpaper(remote:Remote,modifier:Modifier=Modifier){
     val name by remote.wallpaper.collectAsState();val blur by remote.wallpaperBlur.collectAsState();val dim by remote.wallpaperDim.collectAsState()
     val context=LocalContext.current;val dark=LocalRpcLook.current.dark
-    val custom by produceState<ImageBitmap?>(null,name){if(name.startsWith("custom:"))value=withContext(Dispatchers.IO){WallpaperCache.load(context,name)}}
+    val custom by produceState<ImageBitmap?>(null,name){if(name.startsWith("custom:"))value=withContext(Dispatchers.IO){WallpaperCache.load(context,name)};WallpaperRenderGeneration.loaded()}
     Box(modifier.fillMaxSize()){
         if(name!="none")Box(Modifier.fillMaxSize().blur(blur.dp)){
             if(name.startsWith("custom:")&&custom!=null)Image(custom!!,"",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else WallpaperArt(name,Modifier.fillMaxSize())
@@ -64,7 +65,7 @@ private fun wallpaperKey(value:String)=when(value){"azure"->"sky";"violet"->"dus
 @Composable private fun WallpaperArt(name:String,modifier:Modifier=Modifier){
     val context=LocalContext.current;val dark=LocalRpcLook.current.dark;val key=wallpaperKey(name)
     var image by remember{mutableStateOf<ImageBitmap?>(null)}
-    LaunchedEffect(key,dark){withContext(Dispatchers.IO){WallpaperCache.load(context,"wallpapers/${key}_${if(dark)"dark"else"light"}.jpg")}?.let{image=it}}
+    LaunchedEffect(key,dark){withContext(Dispatchers.IO){WallpaperCache.load(context,"wallpapers/${key}_${if(dark)"dark"else"light"}.jpg")}?.let{image=it;WallpaperRenderGeneration.loaded()}}
     image?.let{Image(it,null,modifier,contentScale=ContentScale.Crop)}
 }
 

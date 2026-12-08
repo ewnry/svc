@@ -22,6 +22,12 @@ import androidx.compose.ui.unit.*
 // Cupertino Icons 2.0.0 (MIT), separate from Material's icon family.
 private val cupertino=FontFamily(Font(R.font.cupertino))
 private val symbols=mapOf(
+    "AltRoute" to 0xf6e5,
+    "Route" to 0xf6e5,
+    "Tune" to 0xf906,
+    "Block" to 0xf405,
+    "Dns" to 0xf625,
+    "PhoneAndroid" to 0xf7cd,
     "SportsEsports" to 0xf43a,
     "Image" to 0xf767,
     "Bookmark" to 0xf3ea,

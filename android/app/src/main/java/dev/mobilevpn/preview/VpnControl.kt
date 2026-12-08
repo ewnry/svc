@@ -7,6 +7,9 @@ import androidx.core.app.NotificationCompat
 object VpnControl{
  const val START="dev.mobilevpn.preview.START"
  const val STOP="dev.mobilevpn.preview.STOP"
+ const val CHECK="dev.mobilevpn.preview.CHECK"
+ const val SWITCH="dev.mobilevpn.preview.SWITCH"
+ fun switchServer(context:Context,id:String){context.startService(Intent(context,SvcVpnService::class.java).setAction(SWITCH).putExtra("server",id))}
  const val CONNECT_UI="dev.mobilevpn.preview.CONNECT_UI"
  fun active()=VpnStatus.state.value in listOf("connecting","connected","stopping")
  fun stop(context:Context){context.startService(Intent(context,SvcVpnService::class.java).setAction(STOP))}
@@ -18,9 +21,16 @@ object VpnControl{
   val action=if(active)PendingIntent.getService(context,1,Intent(context,SvcVpnService::class.java).setAction(STOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
    else PendingIntent.getForegroundService(context,2,Intent(context,SvcVpnService::class.java).setAction(START),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   val text=when(state){"connecting"->"Подключение…";"connected"->"VPN подключён";"stopping"->"Отключение…";"error"->"Не удалось подключиться";else->"VPN отключён"}
-  val b=NotificationCompat.Builder(context,"vpn").setSmallIcon(R.drawable.ic_svc_tile).setContentTitle("SVC").setContentText(text).setContentIntent(open).setOngoing(active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+  val detail=if(state=="connected")when{
+   NetworkAccess.blocked.value->"Android ограничил доступ к сети"
+   !NetworkAccess.available.value->"Ожидание сети…"
+   else->when(val delay=VpnStatus.latency.value){null->"Проверка соединения…";-1L->"Нет ответа через VPN";else->"$delay мс · через VPN"}
+  }else text
+  val title=if(active)VpnStatus.serverName.value.ifBlank{"SVC"}else "SVC"
+  val b=NotificationCompat.Builder(context,"vpn").setSmallIcon(R.drawable.ic_svc_tile).setContentTitle(title).setContentText(detail).setSubText("SVC").setContentIntent(open).setOngoing(active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
   if(state=="connected")b.setWhen(System.currentTimeMillis()-(android.os.SystemClock.elapsedRealtime()-VpnStatus.started.value)).setUsesChronometer(true)
   if(state!="stopping")b.addAction(0,if(active)"Отключить"else"Подключить",action)
+  if(state=="connected")b.addAction(0,"Проверить",PendingIntent.getService(context,3,Intent(context,SvcVpnService::class.java).setAction(CHECK),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
   return b.build()
  }
  fun showNotification(context:Context,state:String){

@@ -17,13 +17,13 @@ import androidx.compose.ui.Modifier
  val methods=listOf("REAL" to "Интернет","GET" to "Прокси · GET","HEAD" to "Прокси · HEAD","TCP" to "TCP","ICMP" to "ICMP")
  val sessions=listOf("default" to "Обычный","double" to "Двойной","keepalive" to "Keepalive")
  Panel{
-  SettingRow("Способ",value=methods.find{it.first==method}?.second,onClick={picker="method"})
-  if(method in listOf("GET","HEAD")){Sep();SettingRow("Адрес",value=runCatching{java.net.URI(url).host}.getOrNull(),onClick={picker="url"})}
-  Sep();SettingRow("Одновременно",value=concurrency,onClick={picker="count"})
-  Sep();SettingRow("Результат",value=if(display=="latency")"Время, мс"else"Доступность",onClick={picker="display"})
+  SettingChoice("Способ",methods,method){choose("probeMethod",it)}
+  if(method in listOf("GET","HEAD")){Sep();SettingChoice("Адрес",listOf("https://www.gstatic.com/generate_204" to "Google","https://cp.cloudflare.com/generate_204" to "Cloudflare","https://www.google.com/generate_204" to "Google · запасной","custom" to "Свой адрес"),url){if(it=="custom"){customUrl=url;picker="custom"}else choose("probeUrl",it)}}
+  Sep();SettingChoice("Одновременно",listOf(1,2,4,8,16).map{it.toString() to it.toString()},concurrency){choose("probeConcurrency",it)}
+  Sep();SettingChoice("Результат",listOf("latency" to "Время, мс","alive" to "Доступен / нет ответа"),display){choose("probeDisplay",it)}
  }
  if(method=="REAL")Txt("Проверяет сайты и внешний IP через сервер.",size=12,secondary=true,maxLines=2)
- if(store.expert&&method in listOf("GET","HEAD"))Panel{SettingRow("Режим запроса",value=sessions.find{it.first==mode}?.second,onClick={picker="session"})}
+ if(store.expert&&method in listOf("GET","HEAD"))Panel{SettingChoice("Режим запроса",sessions,mode){choose("probeMode",it)}}
  when(picker){
   "method"->AppDialog("Способ проверки",{picker=null}){methods.forEach{(key,title)->ChoiceRow(title,method==key,{choose("probeMethod",key);picker=null},if(key=="REAL")"Рекомендуется"else null)}}
   "count"->AppDialog("Одновременно",{picker=null}){listOf(1,2,4,8,16).forEach{n->ChoiceRow(n.toString(),concurrency==n.toString(),{choose("probeConcurrency",n.toString());picker=null})}}

@@ -23,7 +23,7 @@ object DeviceIdentity{
    "x-device-os" to if(custom)read("identityOs","Android")else "Android",
    "x-ver-os" to if(custom)read("identityVersion",Build.VERSION.RELEASE)else Build.VERSION.RELEASE,
    "x-device-model" to if(custom)read("identityModel",Build.MODEL)else "${Build.MANUFACTURER} ${Build.MODEL}",
-   "x-client-version" to "SVC/0.3"
+   "x-client-version" to "SVC/0.3.1"
   )
   headers.forEach{(key,value)->require(value.length in 1..256&&value.all{it.code in 32..126}){"Используйте латиницу в профиле устройства"};builder.header(key,value)}
   return builder
@@ -37,7 +37,7 @@ object DeviceIdentity{
  val mode=remember(revision){store.preference("identityMode","Это устройство")}
  val defaults=mapOf("identityHwid" to DeviceIdentity.originalId(store.appContext),"identityOs" to "Android","identityVersion" to Build.VERSION.RELEASE,"identityModel" to "${Build.MANUFACTURER} ${Build.MODEL}")
  val labels=mapOf("identityHwid" to "HWID","identityOs" to "Система","identityVersion" to "Версия системы","identityModel" to "Модель")
- Panel{SettingRow("Данные устройства",value=mode,onClick={editing="mode"})}
+ Panel{SettingChoice("Данные устройства",listOf("Не отправлять","Это устройство","Свой профиль").map{it to it},mode){store.text("identityMode",it);revision++}}
  Txt("Отправляются провайдеру при обновлении подписки. Поддержка зависит от провайдера.",size=13,secondary=true,maxLines=3)
  if(mode!="Не отправлять"){
   Panel{labels.entries.forEachIndexed{i,(key,label)->if(i>0)Sep();SettingRow(label,value=if(mode=="Это устройство")defaults.getValue(key)else store.preference(key,defaults.getValue(key)),onClick=if(mode=="Свой профиль")({input=store.preference(key,defaults.getValue(key));editing=key})else null)}}

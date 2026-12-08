@@ -71,7 +71,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
 @Composable fun GGroup(title:String?=null,footer:String?=null,content:@Composable ColumnScope.()->Unit){
     Column(Modifier.fillMaxWidth()){
         if(title!=null)GText(title,Modifier.padding(start=16.dp,top=20.dp,bottom=7.dp),size=13,secondary=true)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp)),content=content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp),refract=false),content=content)
         if(footer!=null)GText(footer,Modifier.padding(start=16.dp,end=16.dp,top=7.dp),size=13,secondary=true,maxLines=3)
     }
 }

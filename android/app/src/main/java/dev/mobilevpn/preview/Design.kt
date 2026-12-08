@@ -62,10 +62,11 @@ val Inter=GlassFont
 
 @Composable fun Modifier.chrome(shape:Shape=RoundedCornerShape(24.dp),strong:Boolean=false):Modifier{
  val look=LocalLook.current;val c=MaterialTheme.colorScheme;val source=LocalSource.current
- if(!look.glass||source==null)return background(if(strong)c.primaryContainer else c.surfaceContainerLow,shape)
+ if(!look.glass||source==null||LocalRpcLook.current.reduceTransparency)return background(if(strong)c.primaryContainer else c.surfaceContainerLow,shape)
  val blur=if(look.material=="Clear")3f else if(look.material=="Frosted")look.blur+12f else look.blur
+ val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  val tint=(if(look.dark)Color(0xFF1E2436)else Color.White).copy(alpha=if(look.material=="Frosted").54f else if(look.dark).25f else .30f)
- return this.drawBackdrop(source,{shape},effects={vibrancy();blur(blur.dp.toPx());lens(8.dp.toPx(),look.refraction.dp.toPx(),chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
+ return this.drawBackdrop(cache?.filtered?:source,{shape},effects={if(cache==null){vibrancy();blur(blur.dp.toPx())};lens(8.dp.toPx(),look.refraction.dp.toPx(),chromaticAberration=false)},highlight={Highlight.Default.copy(width=.8.dp,blurRadius=1.dp,alpha=if(look.dark).45f else .8f)},shadow={Shadow(radius=12.dp,alpha=if(look.dark).15f else .07f)},onDrawSurface={drawRect(tint)})
 }
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
