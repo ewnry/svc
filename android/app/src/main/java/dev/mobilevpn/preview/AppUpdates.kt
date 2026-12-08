@@ -11,13 +11,15 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 
-data class UpdateInfo(val code:Long,val version:String,val url:String,val sha256:String,val size:Long,val changes:List<String>){
- fun serialized()=JSONObject().put("versionCode",code).put("versionName",version).put("apkUrl",url).put("sha256",sha256).put("size",size).put("changelog",org.json.JSONArray(changes)).toString()
+data class UpdateInfo(val code:Long,val version:String,val url:String,val sha256:String,val size:Long,val changes:List<String>,val changesEn:List<String> = emptyList()){
+ fun localizedChanges()=if(L10n.english&&changesEn.isNotEmpty())changesEn else changes
+ fun serialized()=JSONObject().put("versionCode",code).put("versionName",version).put("apkUrl",url).put("sha256",sha256).put("size",size).put("changelog",org.json.JSONArray(changes)).put("changelogEn",org.json.JSONArray(changesEn)).toString()
  companion object{
   fun parse(text:String):UpdateInfo{
    val data=JSONObject(text);val list=data.getJSONArray("changelog")
-   val result=UpdateInfo(data.getLong("versionCode"),data.getString("versionName"),data.getString("apkUrl"),data.getString("sha256").lowercase(),data.getLong("size"),List(list.length()){list.getString(it).take(500)})
-   require(result.code>0&&result.version.length in 1..40&&result.sha256.matches(Regex("[0-9a-f]{64}"))&&result.size in 1..160L*1024*1024&&result.changes.size<=40){"Некорректные данные обновления"}
+   val en=data.optJSONArray("changelogEn")
+   val result=UpdateInfo(data.getLong("versionCode"),data.getString("versionName"),data.getString("apkUrl"),data.getString("sha256").lowercase(),data.getLong("size"),List(list.length()){list.getString(it).take(500)},if(en!=null)List(en.length()){en.getString(it).take(500)}else emptyList())
+   require(result.code>0&&result.version.length in 1..40&&result.sha256.matches(Regex("[0-9a-f]{64}"))&&result.size in 1..160L*1024*1024&&result.changes.size<=40&&result.changesEn.size<=40){"Некорректные данные обновления"}
    val url=result.url.toHttpUrl()
    require(url.isHttps&&url.host=="github.com"&&url.encodedPath.startsWith("/ewnry/svc/releases/download/")){"Неверная ссылка обновления"}
    return result
@@ -58,17 +60,18 @@ object AppUpdates{
  fun check(context:Context,manual:Boolean=false){
   if(checking.value)return
   val prefs=prefs(context)
+  val localCode=installed(context).longVersionCode
   if(info.value==null)prefs.getString("infoCache",null)?.let{cached->runCatching{UpdateInfo.parse(cached)}.getOrNull()}?.let{info.value=it}
-  if(!manual&&(!auto(context)||System.currentTimeMillis()-prefs.getLong("lastCheck",0)<6*3600000))return
+  if(!manual&&(!auto(context)||(prefs.getLong("checkedInstalledCode",-1)==localCode&&System.currentTimeMillis()-prefs.getLong("lastCheck",0)<6*3600000)))return
   checking.value=true
   scope.launch{
    try{
-    val result=withContext(Dispatchers.IO){response(INFO).use{response->
+    val result=withContext(Dispatchers.IO){response(INFO+"?installed=$localCode&minute="+System.currentTimeMillis()/60000).use{response->
      check(response.isSuccessful){"Не удалось проверить обновление"}
      val bytes=response.body?.byteStream()?.use{it.readNBytes(65537)}?:error("Пустой ответ")
      require(bytes.size<=65536){"Слишком большой ответ"};UpdateInfo.parse(String(bytes,Charsets.UTF_8))
     }}
-    info.value=result;prefs.edit().putLong("lastCheck",System.currentTimeMillis()).putString("infoCache",result.serialized()).apply()
+    info.value=result;prefs.edit().putLong("lastCheck",System.currentTimeMillis()).putLong("checkedInstalledCode",localCode).putString("infoCache",result.serialized()).apply()
     if(newer(context)&&(manual||System.currentTimeMillis()>prefs.getLong("dismissedUntil",0)))prompt.value=true
     else if(manual)message.value="Установлена последняя версия"
    }catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){if(manual)error.value="Не удалось проверить обновления. Попробуйте позже."}

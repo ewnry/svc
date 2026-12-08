@@ -27,15 +27,15 @@ object VpnControl{
    else->when(val delay=VpnStatus.latency.value){null->"Проверка соединения…";-1L->"Нет ответа через VPN";else->"$delay мс · через VPN"}
   }else text
   val title=if(active)VpnStatus.serverName.value.ifBlank{"SVC"}else "SVC"
-  val b=NotificationCompat.Builder(context,"vpn").setSmallIcon(R.drawable.ic_svc_tile).setContentTitle(title).setContentText(detail).setSubText("SVC").setContentIntent(open).setOngoing(active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+  val b=NotificationCompat.Builder(context,"vpn").setSmallIcon(R.drawable.ic_svc_tile).setContentTitle(L10n.text(title)).setContentText(L10n.text(detail)).setSubText("SVC").setContentIntent(open).setOngoing(active).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_SERVICE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
   if(state=="connected")b.setWhen(System.currentTimeMillis()-(android.os.SystemClock.elapsedRealtime()-VpnStatus.started.value)).setUsesChronometer(true)
-  if(state!="stopping")b.addAction(0,if(active)"Отключить"else"Подключить",action)
-  if(state=="connected")b.addAction(0,"Проверить",PendingIntent.getService(context,3,Intent(context,SvcVpnService::class.java).setAction(CHECK),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+  if(state!="stopping")b.addAction(0,L10n.text(if(active)"Отключить"else"Подключить"),action)
+  if(state=="connected")b.addAction(0,L10n.text("Проверить"),PendingIntent.getService(context,3,Intent(context,SvcVpnService::class.java).setAction(CHECK),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
   return b.build()
  }
  fun showNotification(context:Context,state:String){
   val manager=context.getSystemService(NotificationManager::class.java)
-  manager.createNotificationChannel(NotificationChannel("vpn","Управление VPN",NotificationManager.IMPORTANCE_LOW))
+  manager.createNotificationChannel(NotificationChannel("vpn",L10n.text("Управление VPN"),NotificationManager.IMPORTANCE_LOW))
   if(!active()&&!context.getSharedPreferences("ui-preview",0).getBoolean("controlNotification",true)){manager.cancel(1);return}
   if(androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())manager.notify(1,notification(context,state))
  }

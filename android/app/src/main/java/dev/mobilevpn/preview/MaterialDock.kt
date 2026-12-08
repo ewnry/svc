@@ -110,7 +110,7 @@ private data class DockGeometry(val left:Float,val widths:List<Float>,val center
                     Row(Modifier.width(g.widths[i].dp).height(52.dp).semantics(mergeDescendants=true){role=Role.Tab;selected=tab==i;contentDescription=name;onClick{choose(i);true}}.focusable().padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
                         Icon(glyphs[i],null,Modifier.size(24.dp).graphicsLayer{val scale=1f+.06f*weight*held;scaleX=scale;scaleY=scale},tint=lerp(MaterialTheme.colorScheme.onSurfaceVariant,MaterialTheme.colorScheme.onSecondaryContainer,weight))
                         Box(Modifier.width((g.labels[i]*weight).dp).clipToBounds().graphicsLayer{alpha=weight}){
-                            Text(name,Modifier.requiredWidth(g.labels[i].dp).padding(start=8.dp),style=type,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSecondaryContainer)
+                            LocalizedText(name,Modifier.requiredWidth(g.labels[i].dp).padding(start=8.dp),style=type,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                     }
                 }

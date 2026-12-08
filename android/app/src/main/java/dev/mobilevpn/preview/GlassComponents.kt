@@ -52,7 +52,7 @@ private fun interFont(weight:Int)=Font(R.font.inter,weight=FontWeight(weight),va
 val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(700))
 
 @Composable fun GText(text:String,modifier:Modifier=Modifier,size:Int=17,weight:FontWeight=FontWeight.Normal,secondary:Boolean=false,color:Color=Color.Unspecified,maxLines:Int=1){
-    Text(text,modifier,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,fontFamily=GlassFont,fontSize=size.sp,fontWeight=weight,lineHeight=(size+5).sp,letterSpacing=if(size>=28)(-.7).sp else (-.25).sp,maxLines=maxLines,overflow=TextOverflow.Ellipsis)
+    LocalizedText(text,modifier,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,fontFamily=GlassFont,fontSize=size.sp,fontWeight=weight,lineHeight=(size+5).sp,letterSpacing=if(size>=28)(-.7).sp else (-.25).sp,maxLines=maxLines,overflow=TextOverflow.Ellipsis)
 }
 
 @Composable fun GIconButton(icon:ImageVector,label:String,onClick:()->Unit,chrome:Boolean=true,enabled:Boolean=true){
@@ -83,7 +83,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
     Row(Modifier.fillMaxWidth().background(if(pressed)MaterialTheme.colorScheme.onSurface.copy(alpha=.07f)else Color.Transparent).then(if(onClick!=null)Modifier.clickable(interactions,null,onClick=onClick)else Modifier).heightIn(min=52.dp).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         if(icon!=null)GSymbol(icon,null,Modifier.size(22.dp),tint=if(destructive)Color(0xFFFF453A)else MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)){GText(title,color=if(destructive)Color(0xFFFF453A)else Color.Unspecified);if(subtitle!=null)GText(subtitle,size=13,secondary=true,maxLines=2)}
-        if(value!=null)GText(value,Modifier.widthIn(max=140.dp),secondary=true)
+        if(value!=null)SettingValueBadge(value)
         if(trailing!=null)trailing()else if(onClick!=null)GSymbol(Icons.Outlined.ChevronRight,null,Modifier.size(17.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.65f))
     }
 }

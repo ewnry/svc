@@ -1,14 +1,19 @@
 {
-  "versionCode": 5,
-  "versionName": "0.3.2",
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.3.2-preview/SVC-0.3.2-release.apk",
-  "sha256": "9d9414da934e64c206abc39d9b31c0fb776f05abccf1f48410e54c60c439ca0f",
-  "size": 30719283,
+  "versionCode": 7,
+  "versionName": "0.4.0",
   "changelog": [
-    "Проверка обновлений при запуске и возвращении в приложение.",
-    "Предложение новой версии с последним ченджлогом.",
-    "Скачивание APK и открытие установки поверх текущей версии.",
-    "Проверка SHA-256, подписи, пакета и версии перед установкой.",
-    "Раздел «Обновления» в Material и Glassy; ручная проверка и отключение автопроверки."
-  ]
+    "Русский и английский интерфейс; выбор языка и системный режим.",
+    "Отдельный «Спуфер» с настройками устройства и User-Agent для каждой подписки.",
+    "Импорт каталога Quattro: REALITY, Hysteria2 и автоматические группы.",
+    "Исправлен старый ченджлог после обновления; изменения установленной версии доступны без сети."
+  ],
+  "changelogEn": [
+    "Russian and English interface, app language selection and system default.",
+    "Dedicated Spoofer with device identity and User-Agent per subscription.",
+    "Quattro catalog import: REALITY, Hysteria2 and automatic groups.",
+    "Fixed stale changelog after updates; installed release notes are available offline."
+  ],
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.4.0-preview/SVC-0.4.0-release.apk",
+  "sha256": "cb3acadb7c49344c07e512a4cd20fdd64519d93e7edb943c15dcff3cc50c6b2e",
+  "size": 30745802
 }

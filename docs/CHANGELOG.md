@@ -19,3 +19,42 @@ On-device checks passed: default-network and LTE multi-site internet probes, not
 30,706,863 bytes (30.7 MB), down from 120,212,004 bytes (74.5% smaller). R8 code shrinking, resource shrinking, compressed DEX and native libraries. AGP 8.10.1 for Kotlin 2.2 compatibility. Same preview signing certificate for in-place upgrades; application is not debuggable. No private signing keys are included.
 
 PackagedReleaseRunner passed on the installed optimized APK: native VPN startup, HTTPS health delay, notification check and disconnect. Use this framework-only runner for minified APKs; the other instrumentation runners exercise internal APIs in debug builds.
+
+
+# SVC 0.4.0
+
+- Dedicated Spoofer in regular settings, separate interface/language/application groups.
+- Custom subscription User-Agent and per-subscription device identity. No branded provider-agent preset.
+- Sing-box catalog import into Xray: VLESS/REALITY, Trojan, Hysteria2/Salamander, Shadowsocks and automatic groups. Individual Hysteria2 links supported.
+- Setting values use compact badges. Provider server names stay intact; hold a long name to scroll it, drag the flag to reorder.
+- Russian and English app copy, notifications and quick-settings states; per-app/system language selection.
+- Offline installed release notes and refresh of stale update metadata after application upgrades.
+- Subscription errors distinguish HTML, unsupported protocols, HTTP responses and timeouts.
+
+Validation: full private Quattro fixture parsed into 703 selectable profiles including 11 explicitly named REALITY. Native config and actual HTTPS proxy checks passed for a named REALITY node and Hysteria2. Per-subscription User-Agent/device isolation passed. Ten English screens captured across Material and Glassy; English/Russian switching and dynamic labels passed. Provider server names, user-created content and provider-authored messages retain their original language.
+
+
+# SVC 0.4.0
+
+- Dedicated Spoofer in regular settings, separate interface/language/application groups.
+- Custom subscription User-Agent and per-subscription device identity. No branded provider-agent preset.
+- Sing-box catalog import into Xray: VLESS/REALITY, Trojan, Hysteria2/Salamander, Shadowsocks and automatic groups. Individual Hysteria2 links supported.
+- Setting values use compact badges. Provider server names stay intact; hold a long name to scroll it, drag the flag to reorder.
+- Russian and English app copy, notifications and quick-settings states; per-app/system language selection.
+- Offline installed release notes and refresh of stale update metadata after application upgrades.
+- Subscription errors distinguish HTML, unsupported protocols, HTTP responses and timeouts.
+
+Validation: full private Quattro fixture parsed into 703 selectable profiles including 11 explicitly named REALITY. Native config and actual HTTPS proxy checks passed for a named REALITY node and Hysteria2. Per-subscription User-Agent/device isolation passed. Ten English screens captured across Material and Glassy; English/Russian switching and dynamic labels passed. Provider server names, user-created content and provider-authored messages retain their original language.
+
+
+# SVC 0.4.0
+
+- Dedicated Spoofer in regular settings, separate interface/language/application groups.
+- Custom subscription User-Agent and per-subscription device identity. No branded provider-agent preset.
+- Sing-box catalog import into Xray: VLESS/REALITY, Trojan, Hysteria2/Salamander, Shadowsocks and automatic groups. Individual Hysteria2 links supported.
+- Setting values use compact badges. Provider server names stay intact; hold a long name to scroll it, drag the flag to reorder.
+- Russian and English app copy, notifications and quick-settings states; per-app/system language selection.
+- Offline installed release notes and refresh of stale update metadata after application upgrades.
+- Subscription errors distinguish HTML, unsupported protocols, HTTP responses and timeouts.
+
+Validation: full private Quattro fixture parsed into 703 selectable profiles including 11 explicitly named REALITY. Native config and actual HTTPS proxy checks passed for a named REALITY node and Hysteria2. Per-subscription User-Agent/device isolation passed. Ten English screens captured across Material and Glassy; English/Russian switching and dynamic labels passed. Provider server names, user-created content and provider-authored messages retain their original language.

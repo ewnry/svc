@@ -13,39 +13,23 @@ object DeviceIdentity{
   val prefs=context.getSharedPreferences("device-identity",0)
   return synchronized(this){prefs.getString("id",null)?:java.util.UUID.randomUUID().toString().also{prefs.edit().putString("id",it).apply()}}
  }
- fun apply(context:Context,builder:Request.Builder):Request.Builder{
-  val prefs=context.getSharedPreferences("ui-preview",0)
-  fun read(key:String,default:String)=prefs.getString(key,default)?:default
+ fun prefix(source:String?)=if(source==null)""else "spoofer:"+java.security.MessageDigest.getInstance("SHA-256").digest(source.toByteArray()).take(12).joinToString(""){"%02x".format(it)}+":"
+ fun read(context:Context,source:String?,key:String,default:String):String{val prefs=context.getSharedPreferences("ui-preview",0);val global=prefs.getString(key,default)?:default;return if(source==null)global else prefs.getString(prefix(source)+key,global)?:global}
+ fun userAgent(context:Context,source:String?)=read(context,source,"subscriptionUserAgent","Happ/1.0").also{require(it.length in 1..256&&it.all{ch->ch.code in 32..126}){"Неверный User-Agent"}}
+ fun apply(context:Context,builder:Request.Builder,source:String?=null):Request.Builder{
+  fun read(key:String,default:String)=read(context,source,key,default)
   if(read("identityMode","Это устройство")=="Не отправлять")return builder
   val custom=read("identityMode","Это устройство")=="Свой профиль"
   val headers=mapOf(
-   "x-hwid" to if(custom)read("identityHwid",installId(context))else originalId(context),
+   "x-hwid" to if(custom)read("identityHwid",originalId(context))else originalId(context),
    "x-device-os" to if(custom)read("identityOs","Android")else "Android",
    "x-ver-os" to if(custom)read("identityVersion",Build.VERSION.RELEASE)else Build.VERSION.RELEASE,
    "x-device-model" to if(custom)read("identityModel",Build.MODEL)else "${Build.MANUFACTURER} ${Build.MODEL}",
-   "x-client-version" to "SVC/0.3.2"
+   "x-client-version" to "SVC/0.4.0"
   )
   headers.forEach{(key,value)->require(value.length in 1..256&&value.all{it.code in 32..126}){"Используйте латиницу в профиле устройства"};builder.header(key,value)}
   return builder
  }
 }
 
-@Composable fun DeviceIdentitySettings(store:UiStore){
- var revision by remember{mutableIntStateOf(0)}
- var editing by remember{mutableStateOf<String?>(null)}
- var input by remember{mutableStateOf("")}
- val mode=remember(revision){store.preference("identityMode","Это устройство")}
- val defaults=mapOf("identityHwid" to DeviceIdentity.originalId(store.appContext),"identityOs" to "Android","identityVersion" to Build.VERSION.RELEASE,"identityModel" to "${Build.MANUFACTURER} ${Build.MODEL}")
- val labels=mapOf("identityHwid" to "HWID","identityOs" to "Система","identityVersion" to "Версия системы","identityModel" to "Модель")
- Panel{SettingChoice("Данные устройства",listOf("Не отправлять","Это устройство","Свой профиль").map{it to it},mode){store.text("identityMode",it);revision++}}
- Txt("Отправляются провайдеру при обновлении подписки. Поддержка зависит от провайдера.",size=13,secondary=true,maxLines=3)
- if(mode!="Не отправлять"){
-  Panel{labels.entries.forEachIndexed{i,(key,label)->if(i>0)Sep();SettingRow(label,value=if(mode=="Это устройство")defaults.getValue(key)else store.preference(key,defaults.getValue(key)),onClick=if(mode=="Свой профиль")({input=store.preference(key,defaults.getValue(key));editing=key})else null)}}
-  Txt("Исходный HWID — Android ID для SVC. У другого клиента он может отличаться.",size=13,secondary=true,maxLines=3)
- }
- if(editing=="mode")AppDialog("Данные устройства",{editing=null}){listOf("Не отправлять","Это устройство","Свой профиль").forEach{option->ChoiceRow(option,mode==option,{store.text("identityMode",option);revision++;editing=null})}}
- editing?.takeIf{it!="mode"}?.let{key->AppDialog(labels[key]?:"Профиль",{editing=null}){
-  AppField(input,{input=it},labels[key]?:"Значение")
-  Action("Сохранить",Modifier.fillMaxWidth(),input.length in 1..256&&input.all{it.code in 32..126}){store.text(key,input.trim());revision++;editing=null}
- }}
-}
+@Composable fun DeviceIdentitySettings(store:UiStore){SpooferSettings(store)}

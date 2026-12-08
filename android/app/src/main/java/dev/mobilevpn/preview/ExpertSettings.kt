@@ -32,7 +32,7 @@ import androidx.compose.material.icons.outlined.*
  when(page){
   "advanced/identity"->DeviceIdentitySettings(store)
   "advanced"->{
-   Panel{SettingRow("Устройство и подписки",icon=Icons.Outlined.PhoneAndroid,onClick={open("advanced/identity")});Sep();SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,onClick={open("advanced/routing")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,onClick={open("advanced/connection")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,onClick={open("advanced/dns")});Sep();SettingRow("Фрагментация и шумы",icon=Icons.Outlined.Tune,onClick={open("advanced/packets")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")})}
+   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,onClick={open("advanced/routing")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,onClick={open("advanced/connection")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,onClick={open("advanced/dns")});Sep();SettingRow("Фрагментация и шумы",icon=Icons.Outlined.Tune,onClick={open("advanced/packets")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")})}
    Txt("Изменения соединения применяются после переподключения.",size=13,secondary=true,maxLines=3)
   }
   "advanced/routing"->{
@@ -70,7 +70,7 @@ import androidx.compose.material.icons.outlined.*
   AppDialog(if(key.startsWith("rules:"))"Правила"else if(key.endsWith("Dns"))"DNS"else"Диапазон",{picker=null}){
    if(key.startsWith("rules:")){
     if(LocalLook.current.glass)Box(Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha=.06f)).padding(12.dp)){BasicTextField(input,{input=it},Modifier.fillMaxSize().verticalScroll(rememberScrollState()),textStyle=androidx.compose.ui.text.TextStyle(fontFamily=GlassFont,fontSize=15.sp,color=MaterialTheme.colorScheme.onSurface),cursorBrush=SolidColor(MaterialTheme.colorScheme.primary))}
-    else OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().height(180.dp),label={Text("По одному правилу на строку")})
+    else OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().height(180.dp),label={LocalizedText("По одному правилу на строку")})
    }else AppField(input,{input=it},if(key.endsWith("Dns"))"IP или HTTPS"else"Число или диапазон",if(key.endsWith("Dns"))"1.1.1.1"else"100-200")
    val valid=runCatching{when{key.startsWith("rules:")->input.lines().map{it.trim()}.filter{it.isNotBlank()&&!it.startsWith('#')}.forEach{RoutingPresets.entry(it)};key.endsWith("Dns")->DnsAddress.normalize(input);else->ExpertConfig.range(input,if(key.endsWith("Length"))1 else 0,if(key=="fragmentLength")4096 else if(key=="noiseLength")1200 else 1000)}}.isSuccess
    Action("Сохранить",Modifier.fillMaxWidth(),valid){val setting=if(key.startsWith("rules:"))"route:${currentPreset.id}:${key.substringAfter(':')}"else if(key.endsWith("Dns"))"route:${currentPreset.id}:$key"else key;set(setting,input.trim());picker=null}

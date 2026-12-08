@@ -118,7 +118,7 @@ private val filledSymbols=mapOf(
     val text=remember(code){String(Character.toChars(code?:0xf4a5))}
     val context=androidx.compose.ui.platform.LocalContext.current
     val typeface=remember(context){androidx.core.content.res.ResourcesCompat.getFont(context,R.font.cupertino)}
-    androidx.compose.foundation.Canvas(modifier.size(24.dp).clearAndSetSemantics{if(contentDescription!=null){this.contentDescription=contentDescription;role=Role.Image}}.then(Modifier.drawWithCache{
+    androidx.compose.foundation.Canvas(modifier.size(24.dp).clearAndSetSemantics{if(contentDescription!=null){this.contentDescription=L10n.text(contentDescription);role=Role.Image}}.then(Modifier.drawWithCache{
         val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{this.typeface=typeface;textSize=minOf(size.width,size.height);color=tint.toArgb()}
         val path=android.graphics.Path();paint.getTextPath(text,0,text.length,0f,0f,path)
         val bounds=android.graphics.RectF();path.computeBounds(bounds,true)

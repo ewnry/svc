@@ -70,15 +70,15 @@ val Inter=GlassFont
 }
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
- if(!LocalLook.current.glass){Icon(icon,label,modifier.size(24.dp),tint);return}
+ if(!LocalLook.current.glass){Icon(icon,label?.let(L10n::text),modifier.size(24.dp),tint);return}
  val glyph=when(icon.name.substringAfterLast('.')){"PowerSettingsNew"->0xf785;"Settings"->0xf43c;"Dns","Storage"->0xf625;"ChevronRight"->0xf3d3;"ChevronLeft","ArrowBack"->0xf3d2;"ExpandMore"->0xf5d5;"Check","Done"->0xf3fd;"Close"->0xf404;"Search"->0xf4a5;"Add"->0xf489;"Folder","FolderOpen"->0xf434;"CreateNewFolder"->0xf678;"Favorite","FavoriteBorder"->0xf3e9;"MoreHoriz","MoreVert"->0xf46a;"Palette"->0xf8c8;"Language","Public","Route","AltRoute"->0xf6e5;"Tune","Sort"->0xf906;"Refresh"->0xf49a;"Delete","DeleteOutline"->0xf4c4;"ArrowUpward"->0xf5e5;"ArrowDownward"->0xf5d5;"DarkMode","Bedtime"->0xf71c;else->0xf804}
  val context=LocalContext.current;val face=remember{androidx.core.content.res.ResourcesCompat.getFont(context,R.font.cupertino)}
- Canvas(modifier.size(24.dp).semantics{if(label!=null)contentDescription=label}.drawWithCache{val paint=android.graphics.Paint(3).apply{typeface=face;textSize=minOf(size.width,size.height);color=tint.toArgb()};val path=android.graphics.Path();val text=String(Character.toChars(glyph));paint.getTextPath(text,0,text.length,0f,0f,path);val b=android.graphics.RectF();path.computeBounds(b,true);onDrawBehind{drawIntoCanvas{it.nativeCanvas.save();it.nativeCanvas.translate((size.width-b.width())/2-b.left,(size.height-b.height())/2-b.top);it.nativeCanvas.drawPath(path,paint);it.nativeCanvas.restore()}}}){}
+ Canvas(modifier.size(24.dp).semantics{if(label!=null)contentDescription=L10n.text(label)}.drawWithCache{val paint=android.graphics.Paint(3).apply{typeface=face;textSize=minOf(size.width,size.height);color=tint.toArgb()};val path=android.graphics.Path();val text=String(Character.toChars(glyph));paint.getTextPath(text,0,text.length,0f,0f,path);val b=android.graphics.RectF();path.computeBounds(b,true);onDrawBehind{drawIntoCanvas{it.nativeCanvas.save();it.nativeCanvas.translate((size.width-b.width())/2-b.left,(size.height-b.height())/2-b.top);it.nativeCanvas.drawPath(path,paint);it.nativeCanvas.restore()}}}){}
 }
 
 @Composable fun Txt(text:String,modifier:Modifier=Modifier,size:Int=16,bold:Boolean=false,secondary:Boolean=false,maxLines:Int=2,color:Color=Color.Unspecified){
  if(LocalLook.current.glass){GText(text,modifier,size,if(bold)FontWeight.SemiBold else FontWeight.Normal,secondary,color,maxLines);return}
- Text(text,modifier,fontSize=size.sp,lineHeight=(size+5).sp,fontWeight=if(bold)FontWeight.SemiBold else FontWeight.Normal,fontFamily=if(LocalLook.current.glass)Inter else FontFamily.Default,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,maxLines=maxLines,overflow=TextOverflow.Ellipsis,letterSpacing=if(LocalLook.current.glass)(-.3).sp else 0.sp)
+ LocalizedText(text,modifier,fontSize=size.sp,lineHeight=(size+5).sp,fontWeight=if(bold)FontWeight.SemiBold else FontWeight.Normal,fontFamily=if(LocalLook.current.glass)Inter else FontFamily.Default,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,maxLines=maxLines,overflow=TextOverflow.Ellipsis,letterSpacing=if(LocalLook.current.glass)(-.3).sp else 0.sp)
 }
 
 @Composable fun SmallButton(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String,onClick:()->Unit){
@@ -95,7 +95,7 @@ val Inter=GlassFont
  Row(Modifier.fillMaxWidth().then(if(onClick!=null)Modifier.clickable(onClick=onClick)else Modifier).heightIn(min=64.dp).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
   if(icon!=null){if(LocalLook.current.glass)VIcon(icon,null,Modifier.size(22.dp),MaterialTheme.colorScheme.primary)else Box(Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.copy(alpha=.10f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){VIcon(icon,null,Modifier.size(20.dp),MaterialTheme.colorScheme.primary)}}
   Column(Modifier.weight(1f)){Txt(title,bold=false);if(subtitle!=null)Txt(subtitle,size=12,secondary=true,maxLines=2)}
-  if(trailing!=null)trailing()else{if(value!=null)Txt(value,Modifier.widthIn(max=140.dp),size=14,secondary=true);if(onClick!=null)VIcon(Icons.Outlined.ChevronRight,null,Modifier.size(16.dp),MaterialTheme.colorScheme.onSurfaceVariant)}
+  if(trailing!=null)trailing()else{if(value!=null)SettingValueBadge(value);if(onClick!=null)VIcon(Icons.Outlined.ChevronRight,null,Modifier.size(16.dp),MaterialTheme.colorScheme.onSurfaceVariant)}
  }
 }
 
@@ -155,7 +155,7 @@ val Inter=GlassFont
 @Composable fun AppDialog(title:String,onDismiss:()->Unit,content:@Composable ColumnScope.()->Unit){
  if(LocalLook.current.glass){RpcSheet(title,onDismiss,content);return}
  if(LocalLook.current.glass){androidx.compose.ui.window.Dialog(onDismiss,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){Column(Modifier.fillMaxWidth().padding(24.dp).widthIn(max=360.dp).heightIn(max=620.dp).chrome(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha=.80f),RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Box(Modifier.fillMaxWidth().padding(top=6.dp,bottom=8.dp),contentAlignment=Alignment.Center){Txt(title,size=17,bold=true,maxLines=2)};content()}}}
- else AlertDialog(onDismiss,title={Text(title)},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp),content=content)},confirmButton={TextButton(onDismiss){Text("Закрыть")}})
+ else AlertDialog(onDismiss,title={LocalizedText(title)},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp),content=content)},confirmButton={TextButton(onDismiss){LocalizedText("Закрыть")}})
 }
 
 @Composable fun ChoiceRow(label:String,selected:Boolean,onClick:()->Unit,subtitle:String?=null){
@@ -166,7 +166,7 @@ val Inter=GlassFont
  if(!LocalLook.current.glass){Slider(value,onValue,valueRange=range);return}
  val updated by rememberUpdatedState(onValue);val source=LocalSource.current;val c=MaterialTheme.colorScheme;val look=LocalLook.current
  var dragging by remember{mutableStateOf(false)};val expansion by animateFloatAsState(if(dragging)1f else 0f,if(look.reduced)snap()else spring(.85f,550f),label="slider grip")
- BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp).semantics{contentDescription=label;progressBarRangeInfo=ProgressBarRangeInfo(value,range);setProgress{updated(it.coerceIn(range));true}}){
+ BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp).semantics{contentDescription=L10n.text(label);progressBarRangeInfo=ProgressBarRangeInfo(value,range);setProgress{updated(it.coerceIn(range));true}}){
   val travel=with(LocalDensity.current){(maxWidth-32.dp).toPx()};val fraction=((value-range.start)/(range.endInclusive-range.start)).coerceIn(0f,1f)
   Box(Modifier.fillMaxWidth().height(48.dp).pointerInput(travel,range){awaitEachGesture{val down=awaitFirstDown();dragging=true;down.consume();fun apply(x:Float){updated(range.start+((x-16.dp.toPx())/travel).coerceIn(0f,1f)*(range.endInclusive-range.start))};try{apply(down.position.x);while(true){val p=awaitPointerEvent().changes.firstOrNull{it.id==down.id}?:break;apply(p.position.x);p.consume();if(!p.pressed)break}}finally{dragging=false}}},contentAlignment=Alignment.CenterStart){
    Box(Modifier.fillMaxWidth().height(6.dp).background(c.onSurface.copy(alpha=.15f),CircleShape))
@@ -178,7 +178,7 @@ val Inter=GlassFont
 }
 
 @Composable fun AppField(value:String,onChange:(String)->Unit,label:String,placeholder:String=""){
- if(!LocalLook.current.glass){OutlinedTextField(value,onChange,label={Text(label)},placeholder={Text(placeholder)},singleLine=true,modifier=Modifier.fillMaxWidth());return}
+ if(!LocalLook.current.glass){OutlinedTextField(value,onChange,label={LocalizedText(label)},placeholder={LocalizedText(placeholder)},singleLine=true,modifier=Modifier.fillMaxWidth());return}
  Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
   Txt(label,Modifier.padding(start=5.dp),size=12,secondary=true)
   Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(LocalLook.current.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).border(.5.dp,MaterialTheme.colorScheme.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).padding(horizontal=12.dp,vertical=11.dp)){
@@ -190,7 +190,7 @@ val Inter=GlassFont
 
 @Composable fun Action(label:String,modifier:Modifier=Modifier,enabled:Boolean=true,onClick:()->Unit){
  if(LocalLook.current.glass){GButton(label,onClick,modifier,enabled=enabled);return}
- if(!LocalLook.current.glass){Button(onClick,modifier,enabled=enabled){Text(label)};return}
+ if(!LocalLook.current.glass){Button(onClick,modifier,enabled=enabled){LocalizedText(label)};return}
  val c=MaterialTheme.colorScheme;val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState();val scale by animateFloatAsState(if(pressed).97f else 1f,spring(.9f,650f),label="action press")
  Box(modifier.heightIn(min=48.dp).graphicsLayer{scaleX=scale;scaleY=scale;alpha=if(enabled)1f else .4f}.chrome(CircleShape).background(c.primary.copy(alpha=.78f),CircleShape).clip(CircleShape).clickable(interaction,null,enabled=enabled,onClick=onClick).padding(horizontal=20.dp,vertical=13.dp),contentAlignment=Alignment.Center){Txt(label,bold=true,color=c.onPrimary)}
 }

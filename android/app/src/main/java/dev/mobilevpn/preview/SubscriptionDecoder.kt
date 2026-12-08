@@ -8,19 +8,20 @@ import android.util.Base64
 object SubscriptionDecoder{
  fun decode(raw:String):JSONArray{
   val text=raw.trim().removePrefix("\uFEFF")
+  require(!text.startsWith("<")){"Провайдер вернул веб-страницу вместо подписки. Проверьте ссылку и User-Agent."}
   if(text.startsWith("[Interface]",true))return JSONArray().put(wireguard(text))
   if(text.startsWith("["))return JSONArray(text)
-  if(text.startsWith("{"))return JSONArray().put(JSONObject(text))
+  if(text.startsWith("{")){val obj=JSONObject(text);if(obj.optJSONArray("outbounds")?.optJSONObject(0)?.has("type")==true)return SingBoxCatalog.decode(obj);return JSONArray().put(obj)}
   if(!text.contains("://")){
-   val decoded=runCatching{String(Base64.decode(text,Base64.DEFAULT),Charsets.UTF_8)}.getOrElse{throw IllegalArgumentException("Нераспознанная подписка")}
-   require(decoded!=text&&decoded.contains("://")){"Нераспознанная подписка"};return decode(decoded)
+   val decoded=runCatching{String(Base64.decode(text,Base64.DEFAULT),Charsets.UTF_8)}.getOrElse{throw IllegalArgumentException("Ответ провайдера не похож на поддерживаемую подписку. Попробуйте другой User-Agent.")}
+   require(decoded!=text&&decoded.contains("://")){"Ответ провайдера не похож на поддерживаемую подписку. Попробуйте другой User-Agent."};return decode(decoded)
   }
   val lines=text.lines().map{it.trim()}.filter{it.isNotBlank()&&!it.startsWith("#")};require(lines.size in 1..3000)
   return JSONArray().apply{lines.forEach{put(link(it))}}
  }
  private fun unescape(s:String)=URLDecoder.decode(s.replace("+","%2B"),"UTF-8")
  private fun link(text:String):JSONObject{
-  val u=URI(text);require(u.scheme in listOf("vless","trojan")){"Формат ссылки пока не поддержан"}
+  val u=URI(text);if(u.scheme in listOf("hysteria2","hy2"))return hysteriaLink(u);require(u.scheme in listOf("vless","trojan")){"Подписка содержит неподдерживаемый тип сервера: ${u.scheme?.take(24)}. Попробуйте другой User-Agent."}
   val host=u.host?:error("Нет адреса сервера");val port=if(u.port>0)u.port else 443;require(port in 1..65535)
   val q=u.rawQuery.orEmpty().split('&').filter{it.contains('=')}.associate{it.substringBefore('=') to unescape(it.substringAfter('='))}
   val security=q["security"]?:if(u.scheme=="trojan")"tls"else"none"
@@ -42,6 +43,14 @@ object SubscriptionDecoder{
    JSONObject().put("vnext",JSONArray().put(JSONObject().put("address",host).put("port",port).put("users",JSONArray().put(JSONObject().put("id",auth).put("encryption",q["encryption"]?:"none").put("flow",q["flow"].orEmpty())))))
   }else JSONObject().put("servers",JSONArray().put(JSONObject().put("address",host).put("port",port).put("password",auth)))
   return JSONObject().put("remarks",u.rawFragment?.let{unescape(it)}?:host).put("outbounds",JSONArray().put(JSONObject().put("tag","proxy").put("protocol",u.scheme).put("settings",settings).put("streamSettings",stream)))
+ }
+ private fun hysteriaLink(u:URI):JSONObject{
+  val host=u.host?:error("Нет адреса сервера");val port=if(u.port>0)u.port else 443
+  val q=u.rawQuery.orEmpty().split('&').filter{it.contains('=')}.associate{it.substringBefore('=') to unescape(it.substringAfter('='))}
+  val node=JSONObject().put("type","hysteria2").put("tag",u.rawFragment?.let(::unescape)?:host).put("server",host).put("server_port",port).put("password",unescape(u.rawUserInfo?:error("Нет данных авторизации")))
+  node.put("tls",JSONObject().put("enabled",true).put("server_name",q["sni"]?:host).put("insecure",q["insecure"] in listOf("1","true")||q["allowInsecure"] in listOf("1","true")))
+  q["obfs"]?.let{node.put("obfs",JSONObject().put("type",it).put("password",q["obfs-password"]?:error("Нет пароля маскировки")))}
+  return SingBoxCatalog.decode(JSONObject().put("outbounds",JSONArray().put(node))).getJSONObject(0)
  }
  private fun wireguard(text:String):JSONObject{
   var section="";val iface=linkedMapOf<String,String>();val peers=mutableListOf<MutableMap<String,String>>()

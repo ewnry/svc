@@ -27,7 +27,7 @@ object ProfileRepository{
    require(out.length()>0){"Пустой профиль"}
    val stable=JSONObject(config.toString()).apply{remove("remarks");remove("remark")};val key=id(source,stable.toString());val name=config.optString("remarks").ifBlank{config.optString("remark").ifBlank{"Сервер ${i+1}"}}.take(180)
    val flag=name.codePoints().toArray().let{a->(0 until (a.size-1).coerceAtLeast(0)).firstOrNull{a[it] in 0x1F1E6..0x1F1FF&&a[it+1] in 0x1F1E6..0x1F1FF}?.let{String(a,it,2)}}?:""
-   val protocols=(0 until out.length()).map{out.getJSONObject(it).optString("protocol")}.filter{it !in listOf("freedom","blackhole","dns")}.distinct().joinToString(" · ").ifBlank{"Xray"}
+   val protocols=(0 until out.length()).map{out.getJSONObject(it)}.filter{it.optString("protocol") !in listOf("freedom","blackhole","dns")}.map{o->when(val protocol=o.optString("protocol")){"vless"->if(o.optJSONObject("streamSettings")?.optString("security")=="reality")"VLESS · REALITY"else"VLESS";"hysteria"->"Hysteria2";"trojan"->"Trojan";"shadowsocks"->"Shadowsocks";else->protocol}}.distinct().joinToString(" · ").ifBlank{"Xray"}
    staged[key]=config.toString();result.add(Server(key,name,flag,source,protocols,null))
   }
   configs.putAll(staged);return result.distinctBy{it.id}
@@ -40,7 +40,7 @@ object ProfileRepository{
   var attempts=0
   var response:okhttp3.Response
   while(true){
-   val request=DeviceIdentity.apply(context,okhttp3.Request.Builder().url(current).header("User-Agent","Happ/1.0").header("Accept","application/json")).build()
+   val request=DeviceIdentity.apply(context,okhttp3.Request.Builder().url(current).header("User-Agent",DeviceIdentity.userAgent(context,source)).header("Accept","application/json"),source).build()
    response=SubscriptionHttp.client.newCall(request).execute()
    if(response.code !in listOf(301,302,303,307,308))break
    val location=response.header("Location");response.close()

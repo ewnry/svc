@@ -53,7 +53,7 @@ class SvcVpnService:VpnService(){
   update("connecting");VpnStatus.error.value=""
   getSharedPreferences("vpn-diagnostics",0).edit().remove("last-start-error").apply()
   val manager=getSystemService(NotificationManager::class.java)
-  manager.createNotificationChannel(NotificationChannel("vpn","Управление VPN",NotificationManager.IMPORTANCE_LOW))
+  manager.createNotificationChannel(NotificationChannel("vpn",L10n.text("Управление VPN"),NotificationManager.IMPORTANCE_LOW))
   startForeground(1,VpnControl.notification(this,"connecting"))
   val settings=UiStore(this,restoreProfiles=false)
   val selected=pendingServer?:intent?.getStringExtra("server")?:settings.selected

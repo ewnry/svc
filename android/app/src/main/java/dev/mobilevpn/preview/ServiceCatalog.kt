@@ -51,7 +51,7 @@ private data class ServiceEntry(val name:String,val domain:String,val icon:Strin
     Box(Modifier.padding(horizontal=20.dp,vertical=12.dp)){
      val submit={selected.forEach{domain->store.rules.filter{it.target==domain}.forEach{store.deleteRule(it.id)};store.addRule(domain,action)};dismiss()}
      if(LocalLook.current.glass)GButton(if(selected.isEmpty())"Выберите сервисы"else "Добавить · ${selected.size}",submit,Modifier.fillMaxWidth(),filled=selected.isNotEmpty(),enabled=selected.isNotEmpty())
-     else Button(onClick=submit,enabled=selected.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(48.dp)){Text(if(selected.isEmpty())"Выберите сервисы"else "Добавить · ${selected.size}")}
+     else Button(onClick=submit,enabled=selected.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(48.dp)){LocalizedText(if(selected.isEmpty())"Выберите сервисы"else "Добавить · ${selected.size}")}
     }
  }
  BackHandler{dismiss()}

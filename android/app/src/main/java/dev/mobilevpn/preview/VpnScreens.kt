@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.*
  val runtime=LocalVpnRuntime.current
  val server=demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
  Row(Modifier.fillMaxWidth().padding(horizontal=24.dp).padding(top=8.dp,bottom=0.dp).chrome(if(glass)CircleShape else RoundedCornerShape(24.dp)).clip(CircleShape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-  Flag(server.flag);Column(Modifier.weight(1f)){Txt(server.name,size=15,bold=true);Txt(server.source,size=11,secondary=true)};Box(Modifier.size(48.dp).clip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription="Проверить выбранный сервер"},contentAlignment=Alignment.Center){if(server.id in runtime.checking)AppActivityIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
+  Flag(server.flag);ServerIdentity(server,Modifier.weight(1f),selected=true,showSource=true,onSelect=onClick);Box(Modifier.size(48.dp).clip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription=L10n.text("Проверить выбранный сервер")},contentAlignment=Alignment.Center){if(server.id in runtime.checking)AppActivityIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
  }
 }
 
@@ -140,7 +140,7 @@ import androidx.compose.ui.unit.*
    }}
    Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
     Box(Modifier.weight(1f)){SearchInput(query,{query=it},"Найти сервер")}
-    Box(Modifier.size(48.dp).chrome(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable{message("refresh")}.semantics{contentDescription="Обновить подписку"},contentAlignment=Alignment.Center){if(runtime.refreshing==store.source)AppActivityIndicator(Modifier.size(18.dp),strokeWidth=2.dp)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))}
+    Box(Modifier.size(48.dp).chrome(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable{message("refresh")}.semantics{contentDescription=L10n.text("Обновить подписку")},contentAlignment=Alignment.Center){if(runtime.refreshing==store.source)AppActivityIndicator(Modifier.size(18.dp),strokeWidth=2.dp)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))}
     Box(Modifier.size(48.dp).chrome(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable{message("ping")}.semantics{contentDescription=if(runtime.batchRunning)"Остановить проверку серверов"else "Проверить все серверы"},contentAlignment=Alignment.Center){if(runtime.batchRunning)Box(Modifier.size(14.dp).background(MaterialTheme.colorScheme.onSurface,RoundedCornerShape(3.dp)))else PingSignalIcon()}
    }
    if(runtime.batchRunning||runtime.batchDone>0)Row(Modifier.fillMaxWidth().padding(bottom=6.dp),verticalAlignment=Alignment.CenterVertically){Txt("Проверено ${runtime.batchDone} из ${runtime.batchTotal}",Modifier.weight(1f),size=11,secondary=true);Box(Modifier.clip(CircleShape).clickable{message("probeSettings")}.padding(8.dp)){Txt("Настроить",size=12,color=MaterialTheme.colorScheme.primary)}}
@@ -148,9 +148,9 @@ import androidx.compose.ui.unit.*
   LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp)){
    if(list.isEmpty())item{Column(Modifier.padding(vertical=32.dp)){Txt("Серверов пока нет",size=21,bold=true);Txt(if(query.isNotBlank())"Попробуйте другой запрос"else "Обновите подписку или выберите другую",Modifier.padding(top=8.dp),size=14,secondary=true)}}
    items(list,key={it.id}){s->
-    Row(Modifier.fillMaxWidth().animateItem().pointerInput(s.id){detectDragGesturesAfterLongPress(onDragStart={dragId=s.id;dragY=0f;store.text("sort","Мой порядок")},onDragEnd={dragId=null;dragY=0f},onDragCancel={dragId=null;dragY=0f}){change,amount->change.consume();dragY+=amount.y;val threshold=with(density){58.dp.toPx()};if(kotlin.math.abs(dragY)>threshold){val delta=if(dragY>0)1 else -1;store.move(s.id,delta);dragY-=threshold*delta}}}.height(58.dp).clip(RoundedCornerShape(if(glass)13.dp else 18.dp)).background(if(s.id==store.selected)MaterialTheme.colorScheme.onSurface.copy(alpha=if(glass).08f else .05f)else Color.Transparent).clickable{runtime.selectServer(s.id)}.padding(start=10.dp,end=0.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-     Flag(s.flag);Column(Modifier.weight(1f)){Txt(s.name,size=14,bold=s.id==store.selected,maxLines=1);Txt(s.protocol,size=11,secondary=true,maxLines=1)}
-     if(reorder){SmallButton(Icons.Outlined.ArrowUpward,"Выше ${s.name}"){store.move(s.id,-1)};SmallButton(Icons.Outlined.ArrowDownward,"Ниже ${s.name}"){store.move(s.id,1)}}else{if(s.id==store.selected)VIcon(Icons.Outlined.Check,"Выбран",Modifier.size(16.dp),MaterialTheme.colorScheme.primary);Box(Modifier.size(48.dp).clip(CircleShape).clickable{message("ping:${s.id}")}.semantics{contentDescription="Проверить ${s.name}"},contentAlignment=Alignment.Center){if(s.id in runtime.checking)AppActivityIndicator(Modifier.size(14.dp),strokeWidth=1.5.dp)else ProbeBadge(s.id,store,runtime)};SmallButton(Icons.Outlined.MoreHoriz,"Действия ${s.name}"){menu=s}}
+    Row(Modifier.fillMaxWidth().animateItem().height(58.dp).clip(RoundedCornerShape(if(glass)13.dp else 18.dp)).background(if(s.id==store.selected)MaterialTheme.colorScheme.onSurface.copy(alpha=if(glass).08f else .05f)else Color.Transparent).clickable{runtime.selectServer(s.id)}.padding(start=10.dp,end=0.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Box(Modifier.pointerInput(s.id){detectDragGesturesAfterLongPress(onDragStart={dragId=s.id;dragY=0f;store.text("sort","Мой порядок")},onDragEnd={dragId=null;dragY=0f},onDragCancel={dragId=null;dragY=0f}){change,amount->change.consume();dragY+=amount.y;val threshold=with(density){58.dp.toPx()};if(kotlin.math.abs(dragY)>threshold){val delta=if(dragY>0)1 else -1;store.move(s.id,delta);dragY-=threshold*delta}}}){Flag(s.flag)};ServerIdentity(s,Modifier.weight(1f),selected=s.id==store.selected,onSelect={runtime.selectServer(s.id)})
+     if(reorder){SmallButton(Icons.Outlined.ArrowUpward,"Выше ${s.name}"){store.move(s.id,-1)};SmallButton(Icons.Outlined.ArrowDownward,"Ниже ${s.name}"){store.move(s.id,1)}}else{if(s.id==store.selected)VIcon(Icons.Outlined.Check,"Выбран",Modifier.size(16.dp),MaterialTheme.colorScheme.primary);Box(Modifier.size(48.dp).clip(CircleShape).clickable{message("ping:${s.id}")}.semantics{contentDescription=L10n.text("Проверить ${s.name}")},contentAlignment=Alignment.Center){if(s.id in runtime.checking)AppActivityIndicator(Modifier.size(14.dp),strokeWidth=1.5.dp)else ProbeBadge(s.id,store,runtime)};SmallButton(Icons.Outlined.MoreHoriz,"Действия ${s.name}"){menu=s}}
     }
     if(glass)HorizontalDivider(Modifier.padding(start=52.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))
    }
@@ -225,7 +225,13 @@ import androidx.compose.ui.unit.*
    Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
    Txt("Ваши правила",size=15,bold=true)
    Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())null else "${store.rules.size}",onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={AppSwitch(store.localNetwork){store.toggle("lan",it)}})}
-   Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
+   Txt("Подписки",size=15,bold=true)
+   Panel{SettingRow("Спуфер",icon=Icons.Outlined.PhoneAndroid,onClick={open("spoofer")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")})}
+   Txt("Интерфейс",size=15,bold=true)
+   Panel{SettingRow("Язык",icon=Icons.Outlined.Language,onClick={open("language")});Sep();SettingRow("Меньше движения",trailing={AppSwitch(store.reduceMotion){store.toggle("motion",it)}})}
+   Txt("Приложение",size=15,bold=true)
+   Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
+
   }
  }
 }
@@ -234,12 +240,14 @@ import androidx.compose.ui.unit.*
 
 @Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
- val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
  Column(Modifier.fillMaxSize()){
   PageHeader(title,back=back)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
    when(page){
     "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
+    "spoofer"->SpooferSettings(store)
+    "language"->LanguageSettings()
     "updates"->AppUpdateSettings()
     "controls"->VpnControlSettings(store)
     "probe"->ProbeSettings(store)

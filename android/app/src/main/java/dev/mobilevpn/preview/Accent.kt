@@ -52,7 +52,7 @@ private class AccentDraft(initial:String,fallback:Color){
 @Composable fun AccentPickerDialog(remote:Remote,onDismiss:()->Unit){
     val current by remote.accent.collectAsState();val fallback=MaterialTheme.colorScheme.primary
     val draft=remember(current){AccentDraft(current,fallback)}
-    AlertDialog(onDismissRequest=onDismiss,title={Text("Цвет акцента")},text={Column(Modifier.verticalScroll(rememberScrollState())){AccentEditor(draft,false)}},confirmButton={TextButton(enabled=draft.system||draft.hex.length==6,onClick={remote.setAccent(draft.result);onDismiss()}){Text("Применить")}},dismissButton={TextButton(onClick=onDismiss){Text("Отмена")}})
+    AlertDialog(onDismissRequest=onDismiss,title={LocalizedText("Цвет акцента")},text={Column(Modifier.verticalScroll(rememberScrollState())){AccentEditor(draft,false)}},confirmButton={TextButton(enabled=draft.system||draft.hex.length==6,onClick={remote.setAccent(draft.result);onDismiss()}){LocalizedText("Применить")}},dismissButton={TextButton(onClick=onDismiss){LocalizedText("Отмена")}})
 }
 
 @Composable fun GlassAccentSettings(remote:Remote){
@@ -65,8 +65,8 @@ private class AccentDraft(initial:String,fallback:Color){
 }
 
 @Composable private fun AccentEditor(draft:AccentDraft,glassy:Boolean,showSystem:Boolean=true){
-    @Composable fun label(value:String){if(glassy)GText(value,Modifier.padding(top=12.dp,bottom=8.dp),size=13,secondary=true)else Text(value,Modifier.padding(top=12.dp,bottom=8.dp),style=MaterialTheme.typography.labelLarge)}
-    if(showSystem)FilterChip(draft.system,{draft.system=true},label={Text("Системный")})
+    @Composable fun label(value:String){if(glassy)GText(value,Modifier.padding(top=12.dp,bottom=8.dp),size=13,secondary=true)else LocalizedText(value,Modifier.padding(top=12.dp,bottom=8.dp),style=MaterialTheme.typography.labelLarge)}
+    if(showSystem)FilterChip(draft.system,{draft.system=true},label={LocalizedText("Системный")})
     label("Готовые цвета")
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)){accentPresets.chunked(4).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){row.forEach{hex->
         val color=Color(android.graphics.Color.parseColor(hex));Box(Modifier.size(48.dp).border(if(!draft.system&&draft.result.equals(hex,true))3.dp else 0.dp,MaterialTheme.colorScheme.onSurface,CircleShape).padding(5.dp).background(color,CircleShape).clickable{draft.system=false;draft.setColor(color.toArgb())},contentAlignment=Alignment.Center){if(!draft.system&&draft.result.equals(hex,true)){if(glassy)GSymbol(Icons.Outlined.Check,null,Modifier.size(19.dp),tint=if(color.luminance()>.4f)Color.Black else Color.White)else Icon(Icons.Outlined.Check,null,Modifier.size(19.dp),tint=if(color.luminance()>.4f)Color.Black else Color.White)}}
@@ -87,7 +87,7 @@ private class AccentDraft(initial:String,fallback:Color){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         Box(Modifier.size(40.dp).background(draft.color,CircleShape))
         if(glassy)Row(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(12.dp)).padding(12.dp)){GText("#",secondary=true);BasicTextField(draft.hex,{raw->val hex=raw.removePrefix("#").filter{it.isDigit()||it.lowercaseChar() in 'a'..'f'}.take(6).uppercase(Locale.ROOT);draft.hex=hex;draft.system=false;if(hex.length==6)draft.setColor(android.graphics.Color.parseColor("#$hex"))},textStyle=TextStyle(fontFamily=GlassFont,fontSize=17.sp,color=MaterialTheme.colorScheme.onSurface),singleLine=true)}
-        else OutlinedTextField(draft.hex,{raw->val hex=raw.removePrefix("#").filter{it.isDigit()||it.lowercaseChar() in 'a'..'f'}.take(6).uppercase(Locale.ROOT);draft.hex=hex;draft.system=false;if(hex.length==6)draft.setColor(android.graphics.Color.parseColor("#$hex"))},Modifier.weight(1f),prefix={Text("#")},label={Text("HEX")},singleLine=true)
+        else OutlinedTextField(draft.hex,{raw->val hex=raw.removePrefix("#").filter{it.isDigit()||it.lowercaseChar() in 'a'..'f'}.take(6).uppercase(Locale.ROOT);draft.hex=hex;draft.system=false;if(hex.length==6)draft.setColor(android.graphics.Color.parseColor("#$hex"))},Modifier.weight(1f),prefix={LocalizedText("#")},label={LocalizedText("HEX")},singleLine=true)
     }
 }
 

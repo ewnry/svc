@@ -102,7 +102,7 @@ import androidx.compose.ui.unit.dp
                 Box(Modifier.align(Alignment.BottomCenter)){GlassTabBar(4){}}
             }else{
                 Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-                    Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceContainerHigh){Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Настройки",style=MaterialTheme.typography.titleLarge);Text("192.168.0.103",style=MaterialTheme.typography.labelMedium)};Icon(Icons.Outlined.Computer,null);Spacer(Modifier.width(16.dp));Icon(Icons.Outlined.MoreHoriz,null)}}
+                    Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceContainerHigh){Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){LocalizedText("Настройки",style=MaterialTheme.typography.titleLarge);LocalizedText("192.168.0.103",style=MaterialTheme.typography.labelMedium)};Icon(Icons.Outlined.Computer,null);Spacer(Modifier.width(16.dp));Icon(Icons.Outlined.MoreHoriz,null)}}
                     Box(Modifier.weight(1f)){SettingsPanel(remote)}
                     RpcDock(4){}
                 }

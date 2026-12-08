@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.*
  if(!LocalLook.current.glass){CircularProgressIndicator(modifier,color,strokeWidth);return}
  val reduced=LocalLook.current.reduced
  val phase=if(reduced)0f else rememberInfiniteTransition(label="activity").animateFloat(0f,12f,infiniteRepeatable(tween(1000,easing=LinearEasing)),label="activity steps").value
- Canvas(modifier.semantics{contentDescription="Загрузка";progressBarRangeInfo=ProgressBarRangeInfo.Indeterminate}){
+ Canvas(modifier.semantics{contentDescription=L10n.text("Загрузка");progressBarRangeInfo=ProgressBarRangeInfo.Indeterminate}){
   val radius=size.minDimension/2;val step=phase.toInt()
   repeat(12){index->rotate(index*30f){drawLine(color.copy(alpha=.18f+.82f*((index-step+12)%12)/11f),Offset(center.x,center.y-radius*.5f),Offset(center.x,center.y-radius*.86f),strokeWidth=radius*.16f,cap=StrokeCap.Round)}}
  }

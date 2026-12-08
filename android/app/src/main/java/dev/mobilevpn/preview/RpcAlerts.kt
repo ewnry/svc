@@ -41,7 +41,7 @@ internal class RpcModalState{
 internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
 
 @Composable internal fun RpcAlert(title:String,message:String="",confirmLabel:String,onDismiss:()->Unit,onConfirm:()->Unit,cancelLabel:String="Отмена",destructive:Boolean=false,enabled:Boolean=true,inputValue:String?=null,onValueChange:(String)->Unit={},placeholder:String="Введите значение",multiline:Boolean=false,error:String="",alternativeLabel:String?=null,onAlternative:(()->Unit)?=null){
- if(!LocalRpcLook.current.glassy){AlertDialog(onDismissRequest=onDismiss,title={Text(title)},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){if(message.isNotBlank())Text(message);if(inputValue!=null)OutlinedTextField(inputValue,onValueChange,Modifier.fillMaxWidth(),placeholder={Text(placeholder)},singleLine=!multiline,minLines=if(multiline)3 else 1,isError=error.isNotEmpty());if(error.isNotEmpty())Text(error,color=MaterialTheme.colorScheme.error);if(alternativeLabel!=null)TextButton(onClick={onAlternative?.invoke()}){Text(alternativeLabel)}}},confirmButton={TextButton(onClick=onConfirm,enabled=enabled){Text(confirmLabel)}},dismissButton={TextButton(onClick=onDismiss){Text(cancelLabel)}});return}
+ if(!LocalRpcLook.current.glassy){AlertDialog(onDismissRequest=onDismiss,title={LocalizedText(title)},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)){if(message.isNotBlank())LocalizedText(message);if(inputValue!=null)OutlinedTextField(inputValue,onValueChange,Modifier.fillMaxWidth(),placeholder={LocalizedText(placeholder)},singleLine=!multiline,minLines=if(multiline)3 else 1,isError=error.isNotEmpty());if(error.isNotEmpty())LocalizedText(error,color=MaterialTheme.colorScheme.error);if(alternativeLabel!=null)TextButton(onClick={onAlternative?.invoke()}){LocalizedText(alternativeLabel)}}},confirmButton={TextButton(onClick=onConfirm,enabled=enabled){LocalizedText(confirmLabel)}},dismissButton={TextButton(onClick=onDismiss){LocalizedText(cancelLabel)}});return}
  val host=LocalRpcModal.current?:return;val key=remember{Any()};val dismiss by rememberUpdatedState(onDismiss)
  val backdrop=LocalBackdrop.current;val cache=LocalGlassRenderCache.current?.takeIf{it.original===backdrop}
  val content by rememberUpdatedState<@Composable ()->Unit>({CupertinoAlertCard(title,message,confirmLabel,onDismiss,onConfirm,cancelLabel,destructive,enabled,inputValue,onValueChange,placeholder,multiline,error,alternativeLabel,onAlternative)})
@@ -71,7 +71,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  val background=if(primary)colors.primary else colors.onSurface.copy(alpha=.075f)
  val foreground=if(destructive)Color(0xFFFF453A)else if(primary)colors.onPrimary else colors.primary
  Box(modifier.heightIn(min=44.dp).clip(RoundedCornerShape(24.dp)).background(background.copy(alpha=if(!enabled).12f else if(primary)if(pressed).75f else 1f else if(pressed).13f else .075f)).clickable(interaction,null,enabled=enabled,onClick=onClick).padding(horizontal=12.dp,vertical=11.dp),contentAlignment=Alignment.Center){
-  Text(label,color=if(enabled)foreground else colors.onSurface.copy(alpha=.3f),fontFamily=GlassFont,fontSize=16.sp,fontWeight=if(primary)FontWeight.SemiBold else FontWeight.Normal,textAlign=TextAlign.Center)
+  LocalizedText(label,color=if(enabled)foreground else colors.onSurface.copy(alpha=.3f),fontFamily=GlassFont,fontSize=16.sp,fontWeight=if(primary)FontWeight.SemiBold else FontWeight.Normal,textAlign=TextAlign.Center)
  }
 }
 
@@ -82,17 +82,17 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  DisposableEffect(Unit){onDispose{manager.clearFocus();keyboard?.hide()}}
  CompositionLocalProvider(LocalRpcLook provides look.copy(tint=if(look.dark).84f else .9f)){
   Column(Modifier.fillMaxWidth().rpcChrome(RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).clickable(remember{MutableInteractionSource()},null){}.verticalScroll(rememberScrollState()).padding(16.dp),horizontalAlignment=Alignment.CenterHorizontally){
-   Text(title,Modifier.fillMaxWidth().padding(horizontal=8.dp).padding(top=8.dp,bottom=if(message.isNotBlank())6.dp else 16.dp),fontFamily=GlassFont,fontSize=17.sp,fontWeight=FontWeight.SemiBold,lineHeight=22.sp,color=colors.onSurface,textAlign=TextAlign.Center)
-   if(message.isNotBlank())Text(message,Modifier.fillMaxWidth().padding(horizontal=6.dp).padding(bottom=16.dp),fontFamily=GlassFont,fontSize=13.sp,lineHeight=18.sp,color=colors.onSurface,textAlign=TextAlign.Center)
+   LocalizedText(title,Modifier.fillMaxWidth().padding(horizontal=8.dp).padding(top=8.dp,bottom=if(message.isNotBlank())6.dp else 16.dp),fontFamily=GlassFont,fontSize=17.sp,fontWeight=FontWeight.SemiBold,lineHeight=22.sp,color=colors.onSurface,textAlign=TextAlign.Center)
+   if(message.isNotBlank())LocalizedText(message,Modifier.fillMaxWidth().padding(horizontal=6.dp).padding(bottom=16.dp),fontFamily=GlassFont,fontSize=13.sp,lineHeight=18.sp,color=colors.onSurface,textAlign=TextAlign.Center)
    if(inputValue!=null){
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if(look.dark)Color.Black.copy(alpha=.18f)else Color.White.copy(alpha=.65f)).border(.5.dp,colors.onSurface.copy(alpha=.12f),RoundedCornerShape(12.dp)).heightIn(min=40.dp).padding(start=12.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically){
-     BasicTextField(inputValue,onValueChange,Modifier.weight(1f).padding(vertical=10.dp).heightIn(max=if(multiline)104.dp else 30.dp).focusRequester(focus),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=TextStyle(fontFamily=GlassFont,fontSize=15.sp,lineHeight=20.sp,color=colors.onSurface),cursorBrush=SolidColor(colors.primary),keyboardOptions=KeyboardOptions(imeAction=if(multiline)ImeAction.Default else ImeAction.Done),keyboardActions=KeyboardActions(onDone={if(enabled)onConfirm()}),decorationBox={field->if(inputValue.isEmpty())Text(placeholder,fontFamily=GlassFont,fontSize=15.sp,color=colors.onSurfaceVariant);field()})
+     BasicTextField(inputValue,onValueChange,Modifier.weight(1f).padding(vertical=10.dp).heightIn(max=if(multiline)104.dp else 30.dp).focusRequester(focus),singleLine=!multiline,maxLines=if(multiline)5 else 1,textStyle=TextStyle(fontFamily=GlassFont,fontSize=15.sp,lineHeight=20.sp,color=colors.onSurface),cursorBrush=SolidColor(colors.primary),keyboardOptions=KeyboardOptions(imeAction=if(multiline)ImeAction.Default else ImeAction.Done),keyboardActions=KeyboardActions(onDone={if(enabled)onConfirm()}),decorationBox={field->if(inputValue.isEmpty())LocalizedText(placeholder,fontFamily=GlassFont,fontSize=15.sp,color=colors.onSurfaceVariant);field()})
      if(!multiline)IconButton(onClick={clipboard.getText()?.text?.let{onValueChange(it)}},Modifier.size(32.dp)){GSymbol(Icons.Outlined.ContentPaste,"Вставить",Modifier.size(17.dp),tint=colors.primary)}
     }
-    if(error.isNotBlank())Text(error,Modifier.fillMaxWidth().padding(top=8.dp),fontFamily=GlassFont,fontSize=12.sp,lineHeight=16.sp,color=colors.error,textAlign=TextAlign.Center)
+    if(error.isNotBlank())LocalizedText(error,Modifier.fillMaxWidth().padding(top=8.dp),fontFamily=GlassFont,fontSize=12.sp,lineHeight=16.sp,color=colors.error,textAlign=TextAlign.Center)
     Spacer(Modifier.height(16.dp))
    }
-   if(alternativeLabel!=null){Box(Modifier.fillMaxWidth().heightIn(min=36.dp).clickable{onAlternative?.invoke()},contentAlignment=Alignment.Center){Text(alternativeLabel,fontFamily=GlassFont,fontSize=14.sp,color=colors.primary)};Spacer(Modifier.height(8.dp))}
+   if(alternativeLabel!=null){Box(Modifier.fillMaxWidth().heightIn(min=36.dp).clickable{onAlternative?.invoke()},contentAlignment=Alignment.Center){LocalizedText(alternativeLabel,fontFamily=GlassFont,fontSize=14.sp,color=colors.primary)};Spacer(Modifier.height(8.dp))}
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     AlertAction(cancelLabel,onDismiss,Modifier.weight(1f))
     AlertAction(confirmLabel,onConfirm,Modifier.weight(1f),primary=!destructive,destructive=destructive,enabled=enabled)
@@ -103,7 +103,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun RpcSheet(title:String,onDismiss:()->Unit,content:@Composable ColumnScope.()->Unit){
- if(!LocalRpcLook.current.glassy){ModalBottomSheet(onDismissRequest=onDismiss){Column(Modifier.fillMaxWidth().heightIn(max=520.dp)){Row(Modifier.fillMaxWidth().padding(start=24.dp,end=12.dp),verticalAlignment=Alignment.CenterVertically){Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);IconButton(onClick=onDismiss){Icon(Icons.Outlined.Close,"Закрыть")}};Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content=content)}};return}
+ if(!LocalRpcLook.current.glassy){ModalBottomSheet(onDismissRequest=onDismiss){Column(Modifier.fillMaxWidth().heightIn(max=520.dp)){Row(Modifier.fillMaxWidth().padding(start=24.dp,end=12.dp),verticalAlignment=Alignment.CenterVertically){LocalizedText(title,Modifier.weight(1f),style=MaterialTheme.typography.titleLarge);IconButton(onClick=onDismiss){Icon(Icons.Outlined.Close,"Закрыть")}};Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp),content=content)}};return}
  val host=LocalRpcModal.current?:return;val key=remember{Any()};val dismiss by rememberUpdatedState(onDismiss);val body by rememberUpdatedState(content)
  val source=LocalBackdrop.current;val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  DisposableEffect(key,host){host.show(RpcModalEntry(key,source,cache,{dismiss()},sheet=true,content={
@@ -134,6 +134,6 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
 @Composable internal fun SubscriptionFormActions(enabled:Boolean,onDismiss:()->Unit,onConfirm:()->Unit){
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
   if(LocalRpcLook.current.glassy){AlertAction("Отмена",onDismiss,Modifier.weight(1f));AlertAction("Добавить",onConfirm,Modifier.weight(1f),primary=true,enabled=enabled)}
-  else{TextButton(onDismiss,Modifier.weight(1f)){Text("Отмена")};Button(onConfirm,Modifier.weight(1f),enabled=enabled){Text("Добавить")}}
+  else{TextButton(onDismiss,Modifier.weight(1f)){LocalizedText("Отмена")};Button(onConfirm,Modifier.weight(1f),enabled=enabled){LocalizedText("Добавить")}}
  }
 }

@@ -6,7 +6,7 @@ import android.app.PendingIntent
 
 class SvcTileService:TileService(){
  override fun onStartListening(){super.onStartListening();render()}
- private fun render(){qsTile?.apply{label="SVC";state=if(VpnControl.active())Tile.STATE_ACTIVE else Tile.STATE_INACTIVE;subtitle=when(VpnStatus.state.value){"connected"->"Подключено";"connecting"->"Подключение…";"stopping"->"Отключение…";else->"Отключено"};updateTile()}}
+ private fun render(){qsTile?.apply{label="SVC";state=if(VpnControl.active())Tile.STATE_ACTIVE else Tile.STATE_INACTIVE;subtitle=L10n.text(when(VpnStatus.state.value){"connected"->"Подключено";"connecting"->"Подключение…";"stopping"->"Отключение…";else->"Отключено"});updateTile()}}
  override fun onClick(){super.onClick()
   val action={
    if(VpnControl.active())VpnControl.stop(this)

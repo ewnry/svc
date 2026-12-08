@@ -115,19 +115,19 @@ class PortraitScanner:ComponentActivity(){
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp),verticalAlignment=Alignment.CenterVertically){
                 ScannerButton(Icons.Outlined.Close,"Закрыть"){finish()};Spacer(Modifier.weight(1f))
-                Text("Сканировать QR",color=Color.White,style=MaterialTheme.typography.titleMedium)
+                LocalizedText("Сканировать QR",color=Color.White,style=MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.weight(1f));if(flash)ScannerButton(if(torch)Icons.Outlined.FlashlightOff else Icons.Outlined.FlashlightOn,if(torch)"Выключить фонарик"else"Включить фонарик"){torch=!torch}else Spacer(Modifier.size(48.dp))
             }
             if(!allowed)Column(Modifier.align(Alignment.Center).padding(32.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                Text("Нужен доступ к камере",color=Color.White,style=MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(16.dp));Button(onClick={permission.launch(Manifest.permission.CAMERA)}){Text("Разрешить камеру")};TextButton(onClick={startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}){Text("Открыть настройки",color=Color.White)}
+                LocalizedText("Нужен доступ к камере",color=Color.White,style=MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(16.dp));Button(onClick={permission.launch(Manifest.permission.CAMERA)}){LocalizedText("Разрешить камеру")};TextButton(onClick={startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))}){LocalizedText("Открыть настройки",color=Color.White)}
             }
             Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Text(if(error.isEmpty())"Наведите камеру на QR-код подписки"else error,color=Color.White,style=MaterialTheme.typography.bodyLarge,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                LocalizedText(if(error.isEmpty())"Наведите камеру на QR-код подписки"else error,color=Color.White,style=MaterialTheme.typography.bodyLarge,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                 if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                    FilledTonalButton(onClick={photo.launch(arrayOf("image/*"))},enabled=!loading){if(glass)GSymbol(Icons.Outlined.PhotoLibrary,null)else Icon(Icons.Outlined.PhotoLibrary,null);Spacer(Modifier.width(8.dp));Text("Из фото")}
-                    FilledTonalButton(onClick={finish()}){if(glass)GSymbol(Icons.Outlined.Keyboard,null)else Icon(Icons.Outlined.Keyboard,null);Spacer(Modifier.width(8.dp));Text("Ввести ссылку")}
+                    FilledTonalButton(onClick={photo.launch(arrayOf("image/*"))},enabled=!loading){if(glass)GSymbol(Icons.Outlined.PhotoLibrary,null)else Icon(Icons.Outlined.PhotoLibrary,null);Spacer(Modifier.width(8.dp));LocalizedText("Из фото")}
+                    FilledTonalButton(onClick={finish()}){if(glass)GSymbol(Icons.Outlined.Keyboard,null)else Icon(Icons.Outlined.Keyboard,null);Spacer(Modifier.width(8.dp));LocalizedText("Ввести ссылку")}
                 }
             }
 

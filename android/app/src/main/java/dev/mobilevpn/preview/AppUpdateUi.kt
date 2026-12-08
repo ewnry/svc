@@ -39,7 +39,7 @@ import androidx.core.content.FileProvider
   lifecycle.addObserver(observer);onDispose{lifecycle.removeObserver(observer)}
  }
  LaunchedEffect(ready){if(ready!=null&&!handled)requestInstall()}
- if(prompt&&info!=null)RpcAlert("Доступна SVC ${info!!.version}",info!!.changes.take(5).joinToString("\n• ",prefix="• ").take(650),"Обновить",{AppUpdates.dismiss(context)},{AppUpdates.start(context)},cancelLabel="Позже")
+ if(prompt&&info!=null)RpcAlert("Доступна SVC ${info!!.version}",info!!.localizedChanges().take(5).joinToString("\n• ",prefix="• ").take(650),"Обновить",{AppUpdates.dismiss(context)},{AppUpdates.start(context)},cancelLabel="Позже")
  if(progress!=null)RpcAlert("Загрузка обновления","${progress}%","Загружается…",{AppUpdates.cancel()},{},cancelLabel="Отменить",enabled=false)
  if(error.isNotBlank())RpcAlert("Обновление SVC",error,"Понятно",{AppUpdates.error.value=""},{AppUpdates.error.value=""})
  if(message.isNotBlank())RpcAlert("Обновление SVC",message,"Понятно",{AppUpdates.message.value=""},{AppUpdates.message.value=""})
@@ -51,7 +51,7 @@ import androidx.core.content.FileProvider
  var automatic by remember{mutableStateOf(AppUpdates.auto(context))}
  Panel{
   SettingRow("Версия SVC",value=AppUpdates.installed(context).versionName)
-  Sep();SettingRow(if(checking)"Проверяем…"else"Проверить обновления",value=info?.version,onClick={AppUpdates.check(context,manual=true)})
+  Sep();SettingRow(if(checking)"Проверяем…"else"Проверить обновления",value=info?.takeIf{it.code>=AppUpdates.installed(context).longVersionCode}?.version,onClick={AppUpdates.check(context,manual=true)})
   Sep();SettingRow("Проверять автоматически",trailing={if(LocalLook.current.glass)GSwitch(automatic,{automatic=it;AppUpdates.setAuto(context,it)})else AppSwitch(automatic){automatic=it;AppUpdates.setAuto(context,it)}})
  }
  if(ready!=null)Action("Установить скачанное обновление",Modifier.fillMaxWidth()){
@@ -60,6 +60,10 @@ import androidx.core.content.FileProvider
    runCatching{context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}.onFailure{AppUpdates.error.value="Не удалось открыть установку"}
   }else context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${context.packageName}")))
  }
- info?.let{update->GroupCaption("ЧТО НОВОГО · ${update.version}");update.changes.forEach{Txt("• $it",size=14,maxLines=8)}}
+ val localNotes=remember{runCatching{org.json.JSONObject(context.assets.open("release-notes.json").bufferedReader().use{it.readText()})}.getOrNull()}
+ val localCode=AppUpdates.installed(context).longVersionCode
+ val remote=info?.takeIf{it.code>localCode}
+ if(remote!=null){GroupCaption("ДОСТУПНО · ${remote.version}");remote.localizedChanges().forEach{Txt("• $it",size=14,maxLines=8)}}
+ if(localNotes!=null){GroupCaption("ЧТО НОВОГО · ${localNotes.getString("versionName")}");val changes=localNotes.getJSONArray(if(L10n.english&&localNotes.has("changelogEn"))"changelogEn"else"changelog");for(i in 0 until changes.length())Txt("• ${changes.getString(i)}",size=14,maxLines=8)}
  if(info==null)LaunchedEffect(Unit){AppUpdates.check(context,manual=true)}
 }
