@@ -1,14 +1,14 @@
 {
-  "versionCode": 12,
-  "versionName": "0.6.1",
+  "versionCode": 13,
+  "versionName": "0.6.2",
   "changelog": [
-    "Рабочий root-режим с отдельным туннелем и автоматическим восстановлением сети.",
-    "Новый пакет dev.ewnry.svc с переносом подписок, серверов и настроек из старой SVC.",
-    "Отдельный переключатель преломления краёв Glassy: блюр остаётся при отключённой линзе."
+    "Раздел «О приложении» со ссылками на Telegram @altwinnery и GitHub ewnry/svc.",
+    "Полоса оставшегося трафика или срока подписки вместо лишней подсказки.",
+    "Автоматический выбор единиц трафика: ГБ, ТБ и выше."
   ],
   "changelogEn": [
-    "Root mode with a dedicated tunnel and automatic network cleanup.",
-    "New dev.ewnry.svc package with subscription, server and settings migration.",
-    "Separate Glassy edge-refraction switch; blur remains when the lens is disabled."
+    "About page with links to Telegram @altwinnery and GitHub ewnry/svc.",
+    "Remaining traffic or subscription time bar replaces the redundant hint.",
+    "Automatic traffic units, including GB, TB and higher."
   ]
 }

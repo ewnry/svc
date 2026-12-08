@@ -91,3 +91,14 @@ Validation: 42 isolated on-device Glassy captures across light/dark themes, thre
 - Independent Glassy edge-refraction switch and strength page. Turning off the lens retains cached blur/transparency, including navigation and interactive controls.
 
 Validation: root connection without Android VPN transport; external IPv4 HTTPS 204 and IPv6 HTTPS 200; helper-death cleanup; normal Android VPN start/stop regression. Migration restored 703 profiles, encrypted links, selected server and all copied preferences. Edge toggle persisted and blur stayed enabled across 8 light/dark screenshots. No measured FPS claim or universal root-manager compatibility claim.
+
+
+# SVC 0.6.2
+
+- About page with version, Telegram @altwinnery and ewnry/svc GitHub links in Material and Glassy.
+- Traffic label reads “Used … of …”, e.g. 250 GB of 1.8 TB.
+- Remaining traffic bar replaces the redundant subscription-refresh hint. Traffic units scale by 1000 from bytes up to TB and above, preserving up to two fractional digits without rounding values up to the next unit.
+- Unlimited-traffic subscriptions with expiry use a decreasing time bar anchored to the saved first observation or detected renewal. No unknown start date is inferred; subscriptions with missing metadata show no fabricated progress.
+- Remaining days use ceiling for partial days; overused quotas clamp at zero. Time anchors persist across refreshes and restarts.
+
+Validation: unit-boundary formatting, quota/expiry/no-data fractions and saved time anchors; 8 Material/Glassy light/dark About and allowance screenshots.

@@ -8,7 +8,7 @@ import org.json.JSONObject
 data class Server(val id:String,val name:String,val flag:String,val source:String,val protocol:String,val ping:Int?)
 data class Folder(val id:String,val name:String,val servers:List<String>)
 data class RouteRule(val id:String,val target:String,val action:String)
-data class Subscription(val name:String,val expiresAt:Long?=null,val usedBytes:Long?=null,val limitBytes:Long?=null,val providerMessage:String?=null)
+data class Subscription(val name:String,val expiresAt:Long?=null,val usedBytes:Long?=null,val limitBytes:Long?=null,val providerMessage:String?=null,val trackedFrom:Long?=null)
 
 // Every record is labelled as a preview in the interface. No credentials or real endpoints.
 val previewServers=listOf(
@@ -55,14 +55,26 @@ val demoServers=mutableStateListOf<Server>()
  var order by mutableStateOf(runCatching{JSONArray(read("order","[]")).let{a->List(a.length()){a.getString(it)}}}.getOrDefault(emptyList()).let{saved->saved+demoServers.map{it.id}.filter{it !in saved}});private set
  var folders by mutableStateOf(runCatching{JSONArray(read("folders","[]")).let{a->List(a.length()){i->val o=a.getJSONObject(i);Folder(o.getString("id"),o.getString("name"),o.getJSONArray("servers").let{b->List(b.length()){b.getString(it)}})}}}.getOrDefault(emptyList()));private set
  var rules by mutableStateOf(runCatching{JSONArray(read("rules","[]")).let{a->List(a.length()){i->val o=a.getJSONObject(i);RouteRule(o.getString("id"),o.getString("target"),o.getString("action"))}}}.getOrDefault(emptyList()));private set
- init{subscriptions=subscriptions.map{sub->runCatching{val data=JSONObject(read("meta:${sub.name}","{}"));sub.copy(expiresAt=data.optLong("expire").takeIf{it>0},usedBytes=data.optLong("used").takeIf{data.has("used")},limitBytes=data.optLong("total").takeIf{it>0})}.getOrDefault(sub)}}
+ init{subscriptions=subscriptions.map{sub->runCatching{
+  val data=JSONObject(read("meta:${sub.name}","{}"));val expiry=data.optLong("expire").takeIf{it>0}
+  val tracked=data.optLong("trackedFrom").takeIf{it>0}?:expiry?.let{System.currentTimeMillis().also{time->data.put("trackedFrom",time);prefs.edit().putString("meta:${sub.name}",data.toString()).apply()}}
+  sub.copy(expiresAt=expiry,usedBytes=data.optLong("used").takeIf{data.has("used")},limitBytes=data.optLong("total").takeIf{it>0},trackedFrom=tracked)
+ }.getOrDefault(sub)}}
  suspend fun loadProfiles(){
   val names=subscriptions.map{it.name};val removed=prefs.getStringSet("removedServers",emptySet())!!.toSet()
   val restored=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){ProfileRepository.restore(appContext,names).filter{it.id !in removed}}
   demoServers.clear();demoServers.addAll(restored);order=order+restored.map{it.id}.filter{it !in order}
   if(demoServers.none{it.id==selected}&&restored.isNotEmpty())text("server",restored.first().id)
  }
- fun updateMetadata(sub:Subscription){subscriptions=subscriptions.map{if(it.name==sub.name)sub else it};val data=JSONObject();sub.expiresAt?.let{data.put("expire",it)};sub.usedBytes?.let{data.put("used",it)};sub.limitBytes?.let{data.put("total",it)};prefs.edit().putString("meta:${sub.name}",data.toString()).apply()}
+ fun updateMetadata(sub:Subscription){
+  val previous=subscriptions.find{it.name==sub.name}
+  val renewed=sub.expiresAt!=null&&(previous?.expiresAt==null||sub.expiresAt>previous.expiresAt)
+  val tracked=if(renewed)System.currentTimeMillis()else previous?.trackedFrom?:sub.trackedFrom?:sub.expiresAt?.let{System.currentTimeMillis()}
+  val updated=sub.copy(trackedFrom=tracked)
+  subscriptions=subscriptions.map{if(it.name==sub.name)updated else it}
+  val data=JSONObject();sub.expiresAt?.let{data.put("expire",it)};sub.usedBytes?.let{data.put("used",it)};sub.limitBytes?.let{data.put("total",it)};tracked?.let{data.put("trackedFrom",it)}
+  prefs.edit().putString("meta:${sub.name}",data.toString()).apply()
+ }
  fun replaceServers(source:String,servers:List<Server>){demoServers.removeAll{it.source==source};demoServers.addAll(servers.filter{it.id !in prefs.getStringSet("removedServers",emptySet())!!});order=order+servers.map{it.id}.filter{it !in order};if(demoServers.none{it.id==selected}&&servers.isNotEmpty())text("server",servers.first().id)}
  fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
  fun number(key:String,value:Float){prefs.edit().putFloat(key,value).apply();when(key){"blur"->blur=value;"refraction"->refraction=value}}

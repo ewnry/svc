@@ -94,7 +94,7 @@ class Remote(val store:UiStore){
   item{Spacer(Modifier.height(20.dp));GGroup{ExpertModeToggle(s);if(s.expert){GSeparator(16.dp);GRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={onPage("advanced")})}}}
   item{GGroup("ПОДПИСКИ"){GRow("Спуфер",icon=Icons.Outlined.PhoneAndroid,onClick={onPage("spoofer")});GSeparator(50.dp);GRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={onPage("probe")})}}
   item{GGroup("ИНТЕРФЕЙС"){GRow("Язык",icon=Icons.Outlined.Language,onClick={onPage("language")});GSeparator(50.dp);GRow("Меньше движения",trailing={GSwitch(s.reduceMotion,{s.toggle("motion",it)})})}}
-  item{GGroup("ПРИЛОЖЕНИЕ"){GRow("Обновления",icon=Icons.Outlined.Refresh,onClick={onPage("updates")});GSeparator(50.dp);GRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={onPage("controls")});GSeparator(50.dp);GRow("Диагностика",icon=Icons.Outlined.Tune,onClick={onPage("diagnostics")})}}
+  item{GGroup("ПРИЛОЖЕНИЕ"){GRow("Обновления",icon=Icons.Outlined.Refresh,onClick={onPage("updates")});GSeparator(50.dp);GRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={onPage("controls")});GSeparator(50.dp);GRow("Диагностика",icon=Icons.Outlined.Tune,onClick={onPage("diagnostics")});GSeparator(50.dp);GRow("О приложении",icon=Icons.Outlined.Description,onClick={onPage("about")})}}
 
  }
 }

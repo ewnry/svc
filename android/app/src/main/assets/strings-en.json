@@ -618,5 +618,13 @@
   "Удалить старую SVC": "Remove old SVC",
   "Оставить": "Keep",
   "Не удалось перенести данные. Обновите старую SVC до версии с поддержкой переноса.": "Transfer failed. Update the old SVC to a version that supports migration.",
-  "Требуется root-доступ": "Root access required"
+  "Требуется root-доступ": "Root access required",
+  "О приложении": "About",
+  "Осталось {0}": "{0} remaining",
+  "из {0}": "of {0}",
+  "Лимит трафика": "Traffic allowance",
+  "Остаток трафика": "Remaining traffic",
+  "Срок с момента добавления или продления": "Time since the subscription was added or renewed",
+  "Потрачено {0} из {1}": "Used {0} of {1}",
+  "Лимит трафика: {0}": "Traffic allowance: {0}"
 }

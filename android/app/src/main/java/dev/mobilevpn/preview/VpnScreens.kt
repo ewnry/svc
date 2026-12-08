@@ -136,9 +136,7 @@ import androidx.compose.ui.unit.*
    }
    if(store.collection=="all")Panel(Modifier.padding(bottom=10.dp)){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
     val meta=store.subscriptions.find{it.name==store.source}
-    Row{Txt(meta?.expiresAt?.let{"Осталось ${((it-System.currentTimeMillis())/86400000).coerceAtLeast(0)} дн."}?:"Подписка",Modifier.weight(1f),size=13,bold=true);Txt(meta?.limitBytes?.let{"${(meta.usedBytes?:0)/1073741824} / ${it/1073741824} ГБ"}?:"${list.size} серверов",size=12,secondary=true)}
-
-    Txt(if(mock.refreshing==store.source)"Обновляем подписку…"else if(mock.updated.contains(store.source))"Только что обновлено · ${list.size} серверов"else "Обновите подписку для получения серверов",size=11,secondary=true)
+    SubscriptionAllowance(meta,list.size)
    }}
    Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
     Box(Modifier.weight(1f)){SearchInput(query,{query=it},"Найти сервер")}
@@ -161,8 +159,8 @@ import androidx.compose.ui.unit.*
  if(sourcePicker)SubscriptionPicker(store,{sourcePicker=false},{sourcePicker=false;message("addSubscription")})
  if(info){val subscription=store.subscriptions.find{it.name==store.source};AppDialog(store.source,{info=false}){
   SettingRow("Срок действия",value=subscription?.expiresAt?.let{java.text.DateFormat.getDateInstance().format(java.util.Date(it))}?:"Не указан")
-  SettingRow("Осталось дней",value=subscription?.expiresAt?.let{((it-System.currentTimeMillis())/86400000).coerceAtLeast(0).toString()}?:"Не указано")
-  SettingRow("Трафик",value=subscription?.limitBytes?.let{"${(subscription.usedBytes?:0)/1073741824} / ${it/1073741824} ГБ"}?:"Не указан")
+  SettingRow("Осталось дней",value=subscription?.expiresAt?.let{daysRemaining(it).toString()}?:"Не указано")
+  SettingRow("Трафик",value=subscription?.limitBytes?.let{"${formatTraffic(subscription.usedBytes?:0)} / ${formatTraffic(it)}"}?:"Не указан")
   subscription?.providerMessage?.let{Txt(it,size=13,maxLines=8)}
  }}
  if(sortPicker&&!glass)AppDialog("Сортировка",{sortPicker=false}){SettingRow("Настройки проверки",onClick={sortPicker=false;message("probeSettings")});listOf("Мой порядок","По пингу","По названию").forEach{option->ChoiceRow(option,store.sort==option,{store.text("sort",option);sortPicker=false})};Action("Изменить порядок",Modifier.fillMaxWidth()){store.text("sort","Мой порядок");reorder=true;sortPicker=false}}
@@ -232,7 +230,7 @@ import androidx.compose.ui.unit.*
    Txt("Интерфейс",size=15,bold=true)
    Panel{SettingRow("Язык",icon=Icons.Outlined.Language,onClick={open("language")});Sep();SettingRow("Меньше движения",trailing={AppSwitch(store.reduceMotion){store.toggle("motion",it)}})}
    Txt("Приложение",size=15,bold=true)
-   Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
+   Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")});Sep();SettingRow("О приложении",icon=Icons.Outlined.Description,onClick={open("about")})}
 
   }
  }
@@ -242,12 +240,13 @@ import androidx.compose.ui.unit.*
 
 @Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
- val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN","about" to "О приложении")[page]?:"Настройки"
  Column(Modifier.fillMaxSize()){
   PageHeader(title,back=back)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
    when(page){
     "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
+    "about"->AboutSettings()
     "home-style"->HomeStyleSettings(store)
     "spoofer"->SpooferSettings(store)
     "language"->LanguageSettings()
