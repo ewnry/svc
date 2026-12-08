@@ -95,7 +95,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
 
 @Composable fun GMenuItem(title:String,icon:ImageVector?=null,selected:Boolean=false,destructive:Boolean=false,onClick:()->Unit){
     Row(Modifier.fillMaxWidth().heightIn(min=44.dp).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        GText(title,Modifier.weight(1f),color=if(destructive)Color(0xFFFF453A)else Color.Unspecified)
+        if(destructive)GText(title,Modifier.weight(1f),color=Color(0xFFFF453A))else OptionTitle(title,Modifier.weight(1f))
         if(selected)GSymbol(Icons.Outlined.Check,null,Modifier.size(19.dp))else if(icon!=null)GSymbol(icon,null,Modifier.size(20.dp),tint=if(destructive)Color(0xFFFF453A)else MaterialTheme.colorScheme.onSurface)
     }
 }

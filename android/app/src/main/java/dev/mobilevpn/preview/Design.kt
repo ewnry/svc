@@ -159,6 +159,13 @@ val Inter=GlassFont
 }
 
 @Composable fun ChoiceRow(label:String,selected:Boolean,onClick:()->Unit,subtitle:String?=null){
+ if(optionQualifier(label)!=null){
+  Row(Modifier.fillMaxWidth().clickable(onClick=onClick).heightIn(min=52.dp).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   Column(Modifier.weight(1f)){OptionTitle(label);if(subtitle!=null)Txt(subtitle,size=13,secondary=true,maxLines=3)}
+   if(selected)VIcon(Icons.Outlined.Check,"Выбрано",tint=MaterialTheme.colorScheme.primary)else Spacer(Modifier.size(24.dp))
+  };return
+ }
+
  SettingRow(label,subtitle,onClick=onClick,trailing={if(selected)VIcon(Icons.Outlined.Check,"Выбрано",tint=MaterialTheme.colorScheme.primary)else Spacer(Modifier.size(24.dp))})
 }
 

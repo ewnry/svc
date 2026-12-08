@@ -1,16 +1,10 @@
 {
-  "versionCode": 7,
-  "versionName": "0.4.0",
+  "versionCode": 8,
+  "versionName": "0.4.1",
   "changelog": [
-    "Русский и английский интерфейс; выбор языка и системный режим.",
-    "Отдельный «Спуфер» с настройками устройства и User-Agent для каждой подписки.",
-    "Импорт каталога Quattro: REALITY, Hysteria2 и автоматические группы.",
-    "Исправлен старый ченджлог после обновления; изменения установленной версии доступны без сети."
+    "Уточнения Root, GET, HEAD и DoH оформлены отдельными бейджами в пунктах выбора."
   ],
   "changelogEn": [
-    "Russian and English interface, app language selection and system default.",
-    "Dedicated Spoofer with device identity and User-Agent per subscription.",
-    "Quattro catalog import: REALITY, Hysteria2 and automatic groups.",
-    "Fixed stale changelog after updates; installed release notes are available offline."
+    "Root, GET, HEAD and DoH qualifiers are displayed as separate badges in selection menus."
   ]
 }

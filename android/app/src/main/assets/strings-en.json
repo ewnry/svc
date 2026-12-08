@@ -568,5 +568,7 @@
   "Ответ провайдера не похож на поддерживаемую подписку. Попробуйте другой User-Agent.": "The provider response is not a supported subscription. Try a different User-Agent.",
   "Провайдер вернул веб-страницу вместо подписки. Проверьте ссылку и User-Agent.": "The provider returned a web page instead of a subscription. Check the URL and User-Agent.",
   "Подписка содержит неподдерживаемый тип сервера: {0}. Попробуйте другой User-Agent.": "The subscription contains an unsupported server type: {0}. Try a different User-Agent.",
-  "Нет пароля маскировки": "Missing obfuscation password"
+  "Нет пароля маскировки": "Missing obfuscation password",
+  "Скрытый": "Hidden",
+  "Прокси": "Proxy"
 }
