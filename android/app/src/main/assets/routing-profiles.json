@@ -1,0 +1,130 @@
+[
+  {
+    "id": "svc",
+    "name": "Россия · основной",
+    "order": [
+      "block",
+      "direct",
+      "proxy"
+    ],
+    "geo": "svc-rf",
+    "direct": [
+      "geosite:category-ru",
+      "geosite:category-gov-ru",
+      "geosite:ru-available-only-inside",
+      "geoip:ru"
+    ],
+    "proxy": [
+      "geosite:ru-blocked",
+      "geoip:ru-blocked"
+    ],
+    "block": [],
+    "remoteDns": "https://cloudflare-dns.com/dns-query",
+    "localDns": "8.8.8.8"
+  },
+  {
+    "id": "roscom",
+    "name": "Roscom · персональный",
+    "order": [
+      "block",
+      "direct",
+      "proxy"
+    ],
+    "geo": "roscom",
+    "direct": [
+      "geosite:private",
+      "geosite:category-ru",
+      "geosite:whitelist",
+      "geosite:microsoft",
+      "geosite:apple",
+      "geosite:epicgames",
+      "geosite:riot",
+      "geosite:escapefromtarkov",
+      "geosite:steam",
+      "geosite:twitch",
+      "geosite:pinterest",
+      "geosite:faceit",
+      "domain:magnit.ru",
+      "domain:mgc-loyalty.ru",
+      "geoip:private",
+      "geoip:direct"
+    ],
+    "proxy": [
+      "geosite:google-play",
+      "geosite:github",
+      "geosite:twitch-ads",
+      "geosite:youtube",
+      "geosite:telegram"
+    ],
+    "block": [
+      "geosite:win-spy",
+      "geosite:torrent",
+      "geosite:category-ads"
+    ],
+    "remoteDns": "https://1.1.1.1/dns-query",
+    "localDns": "https://1.1.1.1/dns-query"
+  },
+  {
+    "id": "ru-routing",
+    "name": "Россия · локальная сеть",
+    "order": [
+      "block",
+      "direct",
+      "proxy"
+    ],
+    "geo": "ru-routing",
+    "direct": [
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "169.254.0.0/16",
+      "224.0.0.0/4",
+      "255.255.255.255"
+    ],
+    "proxy": [],
+    "block": [],
+    "remoteDns": "https://cloudflare-dns.com/dns-query",
+    "localDns": "https://cloudflare-dns.com/dns-query"
+  },
+  {
+    "id": "npm",
+    "name": "Russia V2Ray Rules",
+    "order": [
+      "block",
+      "proxy",
+      "direct"
+    ],
+    "geo": "svc-rf",
+    "direct": [
+      "geosite:category-ru",
+      "geosite:category-gov-ru",
+      "geosite:ru-available-only-inside",
+      "geoip:ru",
+      "geoip:private",
+      "217.60.25.157"
+    ],
+    "proxy": [],
+    "block": [
+      "geosite:category-ads-all"
+    ],
+    "remoteDns": "https://cloudflare-dns.com/dns-query",
+    "localDns": "8.8.8.8"
+  },
+  {
+    "id": "whitelist",
+    "name": "Белый список операторов",
+    "order": [
+      "block",
+      "direct",
+      "proxy"
+    ],
+    "geo": "svc-whitelist",
+    "direct": [
+      "geoip:ru-whitelist"
+    ],
+    "proxy": [],
+    "block": [],
+    "remoteDns": "https://cloudflare-dns.com/dns-query",
+    "localDns": "8.8.8.8"
+  }
+]

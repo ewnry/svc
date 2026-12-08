@@ -1,0 +1,38 @@
+{
+  "geoip.dat": {
+    "sha256": "7806115947f8a704d347fa103aa83aadc2cd531a72b82c44d991d598ac23eae9",
+    "size": 18534419
+  },
+  "geosite.dat": {
+    "sha256": "725397e93d0043146973220c106eb7e53ccbfd39508a63389e9fa0f7d616c06d",
+    "size": 8659692
+  },
+  "roscom-geoip.dat": {
+    "sha256": "dfcc620ca91fa3d3f1dd945bf8d43381d8e74352bbfd967462a827a0b496bb06",
+    "size": 419492
+  },
+  "roscom-geosite.dat": {
+    "sha256": "765b86e4b6aed5da1a206304b5500c7668687fa1df8e8322c8a4961e1b672190",
+    "size": 67824
+  },
+  "ru-routing-geoip.dat": {
+    "sha256": "e999fa45e2fdd65431e66869101246a7f334f7b0b6e7da5a562536ddf05bb51e",
+    "size": 401688
+  },
+  "ru-routing-geosite.dat": {
+    "sha256": "65683a8805fa8b29e890dc3980edd56fa3b75a31b973d073ca186d3a23892d1d",
+    "size": 279378
+  },
+  "svc-rf-geoip.dat": {
+    "sha256": "14caca78b29fe53f3394467939e3873e0b940f9f526798316eafbf393aad197b",
+    "size": 885866
+  },
+  "svc-rf-geosite.dat": {
+    "sha256": "285e0eecae37d5dfe211013451fe68d058178db8e90f83e160e3b9e641165fdd",
+    "size": 6630065
+  },
+  "svc-whitelist-geoip.dat": {
+    "sha256": "c48f7ce8afe7a44e300db8d87805a911bded5868e428ad806093865f1bce9641",
+    "size": 302238
+  }
+}

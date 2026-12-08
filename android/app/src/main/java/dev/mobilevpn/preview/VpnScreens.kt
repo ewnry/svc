@@ -1,0 +1,298 @@
+package dev.mobilevpn.preview
+
+import kotlinx.coroutines.launch
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.interaction.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+
+@Composable fun RpcTopBar(store:UiStore,tab:Int,sources:()->Unit,add:()->Unit){
+ if(tab==0)return
+ Row(Modifier.fillMaxWidth().padding(horizontal=20.dp).height(54.dp),verticalAlignment=Alignment.CenterVertically){
+  Txt(if(tab==0)"SVC" else listOf("","Серверы","Настройки")[tab],Modifier.weight(1f),size=22,bold=true)
+  if(tab==0)Box(Modifier.clip(CircleShape).clickable(onClick=sources).padding(10.dp)){Txt(store.mode,size=13,color=MaterialTheme.colorScheme.primary)}
+  if(tab==1)SubscriptionAddButton{value,scan->ImportIntent.value=value;ImportIntent.scan=scan;add()}
+ }
+}
+
+@Composable fun ConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit){
+ val mock=LocalVpnRuntime.current;val busy=mock.state=="connecting";val connected=mock.state=="connected"
+ val caption=if(mock.state=="stopping")"Отключение…"else if(busy)mock.stage else if(connected)"Отключиться" else "Подключиться"
+ val look=LocalLook.current;val c=MaterialTheme.colorScheme;val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState();val scale by animateFloatAsState(if(pressed).95f else 1f,spring(.83f,500f),label="power")
+ if(look.glass){
+  Column(Modifier.fillMaxSize().padding(horizontal=24.dp)){
+   Txt("SVC",Modifier.padding(top=20.dp),size=34,bold=true)
+   Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+    AnimatedContent(if(connected)"Подключено"else if(busy)"Подключение…"else"Не подключено",label="connection status"){Txt(it,size=26,bold=true)}
+    Txt(if(connected)mock.elapsed else if(busy)mock.stage else "Simple VPN Client",Modifier.padding(top=8.dp),size=15,secondary=true)
+    Spacer(Modifier.height(32.dp))
+    Box(Modifier.size(176.dp).graphicsLayer{scaleX=scale;scaleY=scale}.chrome(CircleShape).clip(CircleShape).clickable(interaction,null,onClick=connect).semantics{contentDescription=caption},contentAlignment=Alignment.Center){
+     if(busy)CircularProgressIndicator(Modifier.size(150.dp),color=c.primary,strokeWidth=3.dp)
+     VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,null,Modifier.size(62.dp),if(connected)c.primary else c.onSurface)
+    }
+    AnimatedContent(if(busy)"Отменить"else caption,label="connection action"){Txt(it,Modifier.padding(top=22.dp).clip(CircleShape).clickable(onClick=connect).padding(horizontal=16.dp,vertical=8.dp),size=17,bold=true,color=c.primary)}
+    Spacer(Modifier.height(24.dp))
+    Row(Modifier.chrome(CircleShape).clip(CircleShape).clickable(onClick=tunnel).padding(horizontal=18.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Txt(store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.padding(start=8.dp).size(16.dp))}
+   }
+  }
+ }else{
+  Column(Modifier.fillMaxSize().padding(horizontal=24.dp).verticalScroll(rememberScrollState())){
+   Txt("Подключение",Modifier.padding(top=20.dp),size=32,bold=true)
+   Row(Modifier.padding(top=12.dp).clip(CircleShape).background(c.surfaceContainerHigh).padding(horizontal=12.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(6.dp).background(c.outline,CircleShape));Txt(if(connected)mock.elapsed else if(busy)mock.stage else "Отключено",Modifier.padding(start=8.dp),size=12,secondary=true)}
+   Spacer(Modifier.height(52.dp))
+   Box(Modifier.fillMaxWidth().height(222.dp).graphicsLayer{scaleX=scale;scaleY=scale}.background(c.primaryContainer,RoundedCornerShape(topStart=68.dp,topEnd=68.dp,bottomEnd=24.dp,bottomStart=68.dp)).clip(RoundedCornerShape(68.dp)).clickable(interaction,null,onClick=connect),contentAlignment=Alignment.Center){Column(horizontalAlignment=Alignment.CenterHorizontally){if(busy)CircularProgressIndicator(Modifier.size(68.dp),color=c.onPrimaryContainer)else VIcon(if(connected)Icons.Outlined.Check else Icons.Outlined.PowerSettingsNew,null,Modifier.size(68.dp),c.onPrimaryContainer);Txt(caption,Modifier.padding(top=18.dp),size=22,bold=true,color=c.onPrimaryContainer)}}
+   Spacer(Modifier.height(30.dp));Txt("Ваш маршрут",size=13,secondary=true)
+   Row(Modifier.fillMaxWidth().padding(top=8.dp).clip(RoundedCornerShape(18.dp)).clickable(onClick=tunnel).padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){Txt(store.mode,Modifier.weight(1f),size=20,bold=true);VIcon(Icons.Outlined.AltRoute,null,Modifier.size(24.dp),c.primary)}
+  }
+ }
+}
+
+@Composable fun SelectedServer(store:UiStore,onClick:()->Unit){
+ val runtime=LocalVpnRuntime.current
+ val server=demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
+ Row(Modifier.fillMaxWidth().padding(horizontal=24.dp).padding(top=8.dp,bottom=0.dp).chrome(if(glass)CircleShape else RoundedCornerShape(24.dp)).clip(CircleShape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  Flag(server.flag);Column(Modifier.weight(1f)){Txt(server.name,size=15,bold=true);Txt(server.source,size=11,secondary=true)};Box(Modifier.size(44.dp).clip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription="Проверить выбранный сервер"},contentAlignment=Alignment.Center){if(server.id in runtime.checking)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
+ }
+}
+
+@Composable fun SubscriptionPicker(store:UiStore,dismiss:()->Unit,add:()->Unit){
+ var remove by remember{mutableStateOf<String?>(null)}
+ var removing by remember{mutableStateOf(setOf<String>())};val scope=rememberCoroutineScope();val reduced=LocalLook.current.reduced
+ AppDialog("Подписки",dismiss){
+  store.subscriptions.forEach{sub->key(sub.name){AnimatedVisibility(sub.name !in removing,enter=fadeIn()+expandVertically(),exit=fadeOut(tween(if(reduced)0 else 160))+shrinkVertically(tween(if(reduced)0 else 220))){
+   SettingRow(sub.name,"${demoServers.count{it.source==sub.name}} серверов",onClick={store.text("source",sub.name);store.text("collection","all");dismiss()},trailing={Row(verticalAlignment=Alignment.CenterVertically){if(sub.name==store.source)VIcon(Icons.Outlined.Check,null,Modifier.size(18.dp));IconButton(onClick={remove=sub.name}){VIcon(Icons.Outlined.DeleteOutline,"Удалить подписку ${sub.name}",tint=MaterialTheme.colorScheme.error)}}})
+  }}}
+
+  Action("Добавить подписку",Modifier.fillMaxWidth(),onClick=add)
+ }
+ remove?.let{name->RpcAlert(title="Удалить подписку?",message="Будут удалены её серверы и сохранённая ссылка. Папки сохранятся.",confirmLabel="Удалить",destructive=true,onDismiss={remove=null},onConfirm={remove=null;removing=removing+name;scope.launch{if(!reduced)kotlinx.coroutines.delay(240);store.deleteSubscription(name);removing=removing-name}})}
+}
+
+@Composable fun AddSubscription(store:UiStore,dismiss:()->Unit,initial:String="",scanInitially:Boolean=false){
+ var url by rememberSaveable{mutableStateOf(initial)};var name by rememberSaveable{mutableStateOf("")};var error by rememberSaveable{mutableStateOf("")};val clipboard=LocalClipboardManager.current;val context=LocalContext.current
+ val runtime=LocalVpnRuntime.current
+ val filePicker=rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->if(uri!=null){runtime.importFile(name.trim().ifEmpty{"Импорт"},uri);dismiss()}}
+ val scanner=rememberLauncherForActivityResult(ScanContract()){result->result.contents?.let{value->if(validSubscriptionCode(value)){url=value.trim();error=""}else error="В QR-коде нет ссылки подписки"}}
+ LaunchedEffect(Unit){if(scanInitially)scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setCaptureActivity(PortraitScanner::class.java).setOrientationLocked(true))}
+ var menu by remember{mutableStateOf(false)}
+ SubscriptionFormDialog(dismiss){
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+   Txt("Добавить подписку",Modifier.weight(1f),size=17,bold=true,maxLines=2)
+  }
+  AppField(url,{url=it;error=""},"Ссылка на подписку","https://…")
+  AppField(name,{name=it;error=""},"Название","Моя подписка")
+  if(error.isNotEmpty())Txt(error,size=12,color=MaterialTheme.colorScheme.error)
+  fun submit(){
+   val parsed=runCatching{java.net.URI(url.trim())}.getOrNull()
+   if(url.trim().startsWith("vless://")||url.trim().startsWith("trojan://")||url.trim().startsWith("{")||url.trim().startsWith("[")){runtime.importText(name.trim().ifEmpty{"Импорт"},url.trim());dismiss();return}
+   if(parsed?.scheme!="https"||parsed.host.isNullOrBlank())error="Проверьте ссылку: нужен адрес https://…"else{
+    val title=name.trim().ifEmpty{parsed.host};runCatching{SecureLinks.save(context,title,url.trim());store.addSubscription(title)}.onSuccess{runtime.refresh(title);dismiss()}.onFailure{error="Не удалось сохранить подписку"}
+   }
+  }
+  SubscriptionFormActions(url.isNotBlank(),dismiss,{submit()})
+ }
+}
+
+@Composable fun ServerHub(store:UiStore,message:(String)->Unit){
+ var query by rememberSaveable{mutableStateOf("")};var sourcePicker by remember{mutableStateOf(false)};var sortPicker by remember{mutableStateOf(false)};var foldersPicker by remember{mutableStateOf(false)}
+ var editor by remember{mutableStateOf(false)};var edited by remember{mutableStateOf<Folder?>(null)};var menu by remember{mutableStateOf<Server?>(null)};var deleteServer by remember{mutableStateOf<Server?>(null)};var reorder by rememberSaveable{mutableStateOf(false)};var info by remember{mutableStateOf(false)}
+ val folder=store.folders.find{it.id==store.collection};val title=folder?.name?:if(store.collection=="favorites")"Избранное"else store.source
+ val runtime=LocalVpnRuntime.current
+ var dragId by remember{mutableStateOf<String?>(null)};var dragY by remember{mutableFloatStateOf(0f)};val density=LocalDensity.current
+ val list=store.visible(query).let{if(store.sort=="По пингу")it.sortedBy{s->runtime.pings[s.id]?:Int.MAX_VALUE}else it};val glass=LocalLook.current.glass
+ if(editor){FolderWorkspace(store,edited,{editor=false});return}
+ Column(Modifier.fillMaxSize()){
+  if(!glass)PageHeader("Серверы",actions={SubscriptionAddButton{value,scan->ImportIntent.value=value;ImportIntent.scan=scan;message("addSubscription")}})
+  Column(Modifier.padding(horizontal=20.dp)){
+   Row(Modifier.fillMaxWidth().height(54.dp),verticalAlignment=Alignment.CenterVertically){Row(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable{sourcePicker=true}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){Txt(title,Modifier.weight(1f,fill=false),size=if(glass)25 else 21,bold=true,maxLines=1);VIcon(Icons.Outlined.ExpandMore,null,Modifier.padding(start=6.dp).size(18.dp))};if(folder!=null)SmallButton(Icons.Outlined.Edit,"Изменить папку"){edited=folder;editor=true};SmallButton(Icons.Outlined.FolderOpen,"Папки"){foldersPicker=true};SmallButton(if(reorder)Icons.Outlined.Done else Icons.Outlined.Sort,if(reorder)"Завершить порядок"else "Сортировка"){if(reorder)reorder=false else sortPicker=true}}
+   val mock=LocalVpnRuntime.current
+   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    (listOf("all" to "Подписка","favorites" to "Избранное")+store.folders.map{it.id to it.name}).forEach{(id,name)->Box(Modifier.chrome(CircleShape).clip(CircleShape).background(if(store.collection==id)MaterialTheme.colorScheme.primary.copy(alpha=.15f)else Color.Transparent).clickable{store.text("collection",id)}.padding(horizontal=14.dp,vertical=10.dp)){Txt(name,size=12,bold=store.collection==id)}}
+    Box(Modifier.clip(CircleShape).clickable{edited=null;editor=true}.padding(10.dp)){VIcon(Icons.Outlined.CreateNewFolder,"Создать папку",Modifier.size(20.dp))}
+   }
+   if(store.collection=="all")Panel(Modifier.padding(bottom=10.dp)){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+    val meta=store.subscriptions.find{it.name==store.source}
+    Row{Txt(meta?.expiresAt?.let{"Осталось ${((it-System.currentTimeMillis())/86400000).coerceAtLeast(0)} дн."}?:"Подписка",Modifier.weight(1f),size=13,bold=true);Txt(meta?.limitBytes?.let{"${(meta.usedBytes?:0)/1073741824} / ${it/1073741824} ГБ"}?:"${list.size} серверов",size=12,secondary=true)}
+
+    Txt(if(mock.refreshing==store.source)"Обновляем подписку…"else if(mock.updated.contains(store.source))"Только что обновлено · ${list.size} серверов"else "Обновите подписку для получения серверов",size=11,secondary=true)
+   }}
+   Row(Modifier.fillMaxWidth().padding(bottom=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+    Box(Modifier.weight(1f)){SearchInput(query,{query=it},"Найти сервер")}
+    Box(Modifier.size(44.dp).chrome(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable{message("refresh")}.semantics{contentDescription="Обновить подписку"},contentAlignment=Alignment.Center){if(runtime.refreshing==store.source)CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))}
+    Box(Modifier.size(44.dp).chrome(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable{message("ping")}.semantics{contentDescription=if(runtime.batchRunning)"Остановить проверку серверов"else "Проверить все серверы"},contentAlignment=Alignment.Center){if(runtime.batchRunning)Box(Modifier.size(14.dp).background(MaterialTheme.colorScheme.onSurface,RoundedCornerShape(3.dp)))else PingSignalIcon()}
+   }
+   if(runtime.batchRunning||runtime.batchDone>0)Row(Modifier.fillMaxWidth().padding(bottom=6.dp),verticalAlignment=Alignment.CenterVertically){Txt("Проверено ${runtime.batchDone} из ${runtime.batchTotal}",Modifier.weight(1f),size=11,secondary=true);Box(Modifier.clip(CircleShape).clickable{message("probeSettings")}.padding(8.dp)){Txt("Настроить",size=12,color=MaterialTheme.colorScheme.primary)}}
+  }
+  LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp)){
+   if(list.isEmpty())item{Column(Modifier.padding(vertical=32.dp)){Txt("Серверов пока нет",size=21,bold=true);Txt(if(query.isNotBlank())"Попробуйте другой запрос"else "Обновите подписку или выберите другую",Modifier.padding(top=8.dp),size=14,secondary=true)}}
+   items(list,key={it.id}){s->
+    Row(Modifier.fillMaxWidth().animateItem().pointerInput(s.id){detectDragGesturesAfterLongPress(onDragStart={dragId=s.id;dragY=0f;store.text("sort","Мой порядок")},onDragEnd={dragId=null;dragY=0f},onDragCancel={dragId=null;dragY=0f}){change,amount->change.consume();dragY+=amount.y;val threshold=with(density){58.dp.toPx()};if(kotlin.math.abs(dragY)>threshold){val delta=if(dragY>0)1 else -1;store.move(s.id,delta);dragY-=threshold*delta}}}.height(58.dp).clip(RoundedCornerShape(if(glass)13.dp else 18.dp)).background(if(s.id==store.selected)MaterialTheme.colorScheme.onSurface.copy(alpha=if(glass).08f else .05f)else Color.Transparent).clickable{store.text("server",s.id)}.padding(start=10.dp,end=0.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+     Flag(s.flag);Column(Modifier.weight(1f)){Txt(s.name,size=14,bold=s.id==store.selected,maxLines=1);Txt(s.protocol,size=11,secondary=true,maxLines=1)}
+     if(reorder){SmallButton(Icons.Outlined.ArrowUpward,"Выше ${s.name}"){store.move(s.id,-1)};SmallButton(Icons.Outlined.ArrowDownward,"Ниже ${s.name}"){store.move(s.id,1)}}else{if(s.id==store.selected)VIcon(Icons.Outlined.Check,"Выбран",Modifier.size(16.dp),MaterialTheme.colorScheme.primary);Box(Modifier.size(40.dp,48.dp).clip(CircleShape).clickable{message("ping:${s.id}")}.semantics{contentDescription="Проверить ${s.name}"},contentAlignment=Alignment.Center){if(s.id in runtime.checking)CircularProgressIndicator(Modifier.size(14.dp),strokeWidth=1.5.dp)else ProbeBadge(s.id,store,runtime)};SmallButton(Icons.Outlined.MoreHoriz,"Действия ${s.name}"){menu=s}}
+    }
+    if(glass)HorizontalDivider(Modifier.padding(start=52.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))
+   }
+  }
+ }
+ if(sourcePicker)SubscriptionPicker(store,{sourcePicker=false},{sourcePicker=false;message("addSubscription")})
+ if(info){val subscription=store.subscriptions.find{it.name==store.source};AppDialog(store.source,{info=false}){
+  SettingRow("Срок действия",value=subscription?.expiresAt?.let{java.text.DateFormat.getDateInstance().format(java.util.Date(it))}?:"Не указан")
+  SettingRow("Осталось дней",value=subscription?.expiresAt?.let{((it-System.currentTimeMillis())/86400000).coerceAtLeast(0).toString()}?:"Не указано")
+  SettingRow("Трафик",value=subscription?.limitBytes?.let{"${(subscription.usedBytes?:0)/1073741824} / ${it/1073741824} ГБ"}?:"Не указан")
+  subscription?.providerMessage?.let{Txt(it,size=13,maxLines=8)}
+ }}
+ if(sortPicker)AppDialog("Сортировка",{sortPicker=false}){SettingRow("Настройки проверки",onClick={sortPicker=false;message("probeSettings")});listOf("Мой порядок","По пингу","По названию").forEach{option->ChoiceRow(option,store.sort==option,{store.text("sort",option);sortPicker=false})};Action("Изменить порядок",Modifier.fillMaxWidth()){store.text("sort","Мой порядок");reorder=true;sortPicker=false}}
+ if(foldersPicker)AppDialog("Мои папки",{foldersPicker=false}){
+  ChoiceRow("${store.source}",store.collection=="all",{store.text("collection","all");foldersPicker=false})
+  ChoiceRow("Избранное",store.collection=="favorites",{store.text("collection","favorites");foldersPicker=false})
+  store.folders.forEach{f->SettingRow(f.name,"${f.servers.size} серверов",onClick={store.text("collection",f.id);foldersPicker=false},trailing={SmallButton(Icons.Outlined.MoreHoriz,"Редактировать ${f.name}"){edited=f;editor=true;foldersPicker=false}})}
+  Action("Создать папку",Modifier.fillMaxWidth()){edited=null;editor=true;foldersPicker=false}
+ }
+ menu?.let{s->AppDialog(s.name,{menu=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=12)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)};SettingRow("Проверить сервер",onClick={runtime.ping(s.id);menu=null});SettingRow("Удалить сервер",onClick={deleteServer=s;menu=null},trailing={VIcon(Icons.Outlined.DeleteOutline,null,tint=MaterialTheme.colorScheme.error)});ChoiceRow(if(s.id in store.favorites)"Убрать из избранного"else "В избранное",s.id in store.favorites,{store.favorite(s.id);menu=null});store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})};Action("Новая папка",Modifier.fillMaxWidth()){edited=Folder("","",listOf(s.id));editor=true;menu=null}}}
+ deleteServer?.let{server->RpcAlert(title="Удалить сервер?",message=server.name,confirmLabel="Удалить",destructive=true,onDismiss={deleteServer=null},onConfirm={store.deleteServer(server.id);deleteServer=null})}
+}
+
+@Composable fun MiniAction(label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier=Modifier,onClick:()->Unit){
+ Row(modifier.height(40.dp).chrome(CircleShape).clip(CircleShape).clickable(onClick=onClick).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){VIcon(icon,null,Modifier.size(16.dp),MaterialTheme.colorScheme.primary);Txt(label,Modifier.padding(start=7.dp),size=12,color=MaterialTheme.colorScheme.primary,maxLines=1)}
+}
+
+@Composable fun FolderWorkspace(store:UiStore,folder:Folder?,dismiss:()->Unit){
+ var name by remember(folder){mutableStateOf(folder?.name.orEmpty())};var selected by remember(folder){mutableStateOf(folder?.servers.orEmpty().toSet())};var query by rememberSaveable{mutableStateOf("")};var source by rememberSaveable{mutableStateOf("Все подписки")};var chooseSource by remember{mutableStateOf(false)}
+ var onlySelected by rememberSaveable{mutableStateOf(false)}
+ val matches=demoServers.filter{(source=="Все подписки"||it.source==source)&&(!onlySelected||it.id in selected)&&(query.isBlank()||it.name.contains(query.trim(),ignoreCase=true))};val allSelected=matches.isNotEmpty()&&matches.all{it.id in selected}
+ BackHandler{dismiss()}
+ Column(Modifier.fillMaxSize().imePadding()){
+  PageHeader(if(folder?.id.isNullOrEmpty())"Новая папка"else "Изменить папку",back=dismiss)
+  Column(Modifier.padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+   AppField(name,{name=it},"Название","Например, для видео")
+   SearchInput(query,{query=it},"Текст в названии сервера")
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){CollectionChip("Все",!onlySelected){onlySelected=false};CollectionChip("Выбрано · ${selected.size}",onlySelected){onlySelected=true}}
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Box(Modifier.weight(1f).clickable{chooseSource=true}.padding(vertical=10.dp)){Txt(source+" ⌄",size=13,secondary=true)};Box(Modifier.clip(CircleShape).clickable{selected=if(allSelected)selected-matches.map{it.id}.toSet()else selected+matches.map{it.id}}.padding(10.dp)){Txt(if(allSelected)"Снять все"else "Выбрать все",size=13,color=MaterialTheme.colorScheme.primary)}}
+  }
+  LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp)){
+   items(matches,key={it.id}){s->Row(Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(14.dp)).clickable{selected=if(s.id in selected)selected-s.id else selected+s.id}.padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    Flag(s.flag);Column(Modifier.weight(1f)){Txt(s.name,size=14,maxLines=1);Txt(s.source,size=11,secondary=true)}
+    Box(Modifier.size(25.dp).border(if(s.id in selected)0.dp else 1.dp,MaterialTheme.colorScheme.outlineVariant,CircleShape).background(if(s.id in selected)MaterialTheme.colorScheme.primary else Color.Transparent,CircleShape),contentAlignment=Alignment.Center){if(s.id in selected)VIcon(Icons.Outlined.Check,null,Modifier.size(17.dp),MaterialTheme.colorScheme.onPrimary)}
+   }}
+  }
+  Column(Modifier.padding(horizontal=20.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Action(if(selected.isEmpty())"Сохранить папку"else "Сохранить · ${selected.size}",Modifier.fillMaxWidth(),name.isNotBlank()){val ordered=folder?.servers.orEmpty().filter{it in selected}+demoServers.map{it.id}.filter{it in selected&&it !in folder?.servers.orEmpty()};store.saveFolder(folder?.id?.takeIf{it.isNotEmpty()},name,ordered);dismiss()}
+   if(!folder?.id.isNullOrEmpty())Box(Modifier.fillMaxWidth().clickable{store.removeFolder(folder!!.id);dismiss()}.padding(8.dp),contentAlignment=Alignment.Center){Txt("Удалить папку",size=14,color=MaterialTheme.colorScheme.error)}
+  }
+ }
+ if(chooseSource)AppDialog("Выбрать подписку",{chooseSource=false}){(listOf("Все подписки")+store.subscriptions.map{it.name}).forEach{option->ChoiceRow(option,source==option,{source=option;chooseSource=false})}}
+}
+
+@Composable fun RpcSettings(store:UiStore,open:(String)->Unit){
+ val glass=LocalLook.current.glass
+ if(glass){GlassSettings(LocalVpnRemote.current!!,"",open);return}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(if(glass)14.dp else 20.dp)){
+  Txt("Настройки",Modifier.padding(top=if(glass)8.dp else 22.dp,bottom=4.dp),size=34,bold=true)
+  if(glass){
+   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value="Glassy",onClick={open("appearance")})}
+   GroupCaption("ПОДКЛЮЧЕНИЕ")
+   Panel{SettingRow("Режим подключения",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")});Sep();SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,onClick={open("dns")})}
+   GroupCaption("ПРАВИЛА")
+   Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={RpcToggle(store.localNetwork){store.toggle("lan",it)}})}
+   GroupCaption("ПРИЛОЖЕНИЕ")
+   Panel{SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")});Sep();SettingRow("Меньше движения",trailing={RpcToggle(store.reduceMotion){store.toggle("motion",it)}})}
+  }else{
+   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value="Material",onClick={open("appearance")})}
+   Txt("Сеть",size=15,bold=true)
+   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=store.dns,onClick={open("dns")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")})}
+   Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
+   Txt("Ваши правила",size=15,bold=true)
+   Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())null else "${store.rules.size}",onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={AppSwitch(store.localNetwork){store.toggle("lan",it)}})}
+   Panel{SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
+  }
+ }
+}
+
+@Composable fun GroupCaption(label:String){Txt(label,Modifier.padding(start=16.dp,top=6.dp),size=12,secondary=true)}
+
+@Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
+ var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","probe" to "Проверка серверов","controls" to "Управление VPN")[page]?:"Настройки"
+ Column(Modifier.fillMaxSize()){
+  PageHeader(title,back=back)
+  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+   when(page){
+    "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
+    "controls"->VpnControlSettings(store)
+    "probe"->ProbeSettings(store)
+    "appearance"->RpcAppearance(store)
+    "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}}}
+    "connection"->Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Стандартное подключение Android");Sep();ChoiceRow("Скрытый · Root",store.backend=="Root",{store.text("backend","Root")},"Без системного VPN-подключения")}
+    "dns"->{Panel{listOf("Автоматически","Cloudflare · DoH","Google · DoH","Свой DNS").forEachIndexed{i,label->if(i>0)Sep();ChoiceRow(label,store.dns==label,{if(label=="Свой DNS"){dnsInput=store.dnsAddress;dnsEditor=true}else store.text("dns",label)})}};if(store.dns=="Свой DNS")SettingRow("Адрес DNS",value=store.dnsAddress.ifBlank{"Не задан"},onClick={dnsInput=store.dnsAddress;dnsEditor=true})}
+    "rules"->RulesPage(store){message("services")}
+    "diagnostics"->Panel{SettingRow("Проверить подключение",onClick={message("diagnostics")});Sep();SettingRow("Проверить маршрут",onClick={message("diagnostics")});Sep();SettingRow("Журнал событий",onClick={message("diagnostics")})}
+   }
+  }
+ }
+ if(dnsEditor)AppDialog("Свой DNS",{dnsEditor=false}){AppField(dnsInput,{dnsInput=it},"IP или HTTPS-адрес","1.1.1.1");Action("Сохранить",Modifier.fillMaxWidth(),runCatching{DnsAddress.normalize(dnsInput)}.isSuccess){store.text("dnsAddress",DnsAddress.normalize(dnsInput));store.text("dns","Свой DNS");dnsEditor=false}}
+}
+
+@Composable fun RpcAppearance(store:UiStore){
+ var colorPrompt by remember{mutableStateOf(false)};var hex by remember{mutableStateOf(store.accent.takeIf{it!="system"}?:"#007AFF")}
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){DesignTile("Material",false,store.design=="material",Modifier.weight(1f)){store.text("design","material")};DesignTile("Glassy",true,store.design=="glassy",Modifier.weight(1f)){store.text("design","glassy")}}
+ GroupCaption("ЦВЕТОВАЯ ТЕМА")
+ Panel{listOf("light" to "Светлая","dark" to "Тёмная","system" to "Как в системе").forEachIndexed{i,(key,label)->if(i>0)Sep();ChoiceRow(label,store.theme==key,{store.text("theme",key)})}}
+ GroupCaption("АКЦЕНТ")
+ Panel{SettingRow("Цвет системы",trailing={RpcToggle(store.accent=="system"){store.text("accent",if(it)"system"else "#007AFF")}});Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.SpaceEvenly){listOf("#007AFF","#30B85A","#AF52DE","#FF9500","#8E8E93").forEach{hexColor->Box(Modifier.size(38.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(hexColor))).clickable{store.text("accent",hexColor)},contentAlignment=Alignment.Center){if(store.accent==hexColor)VIcon(Icons.Outlined.Check,"Выбран",Modifier.size(18.dp),Color.White)}}};SettingRow("Свой цвет",value=store.accent.takeIf{it!="system"},onClick={colorPrompt=true})}
+ if(LocalLook.current.glass){GroupCaption("LIQUID GLASS");Panel{Row(Modifier.fillMaxWidth().padding(12.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("Clear","Blur","Frosted").forEach{label->Box(Modifier.weight(1f)){CollectionChip(label,store.liquid==label){store.text("liquid",label)}}}};Column(Modifier.padding(horizontal=16.dp)){Txt("Размытие",size=14);AppSlider(store.blur,{store.number("blur",it)},0f..36f,"Размытие");Txt("Преломление",size=14);AppSlider(store.refraction,{store.number("refraction",it)},0f..24f,"Преломление");Spacer(Modifier.height(8.dp))}}}
+ Panel{SettingRow("Меньше движения",trailing={RpcToggle(store.reduceMotion){store.toggle("motion",it)}})}
+ if(colorPrompt)AppDialog("Свой цвет",{colorPrompt=false}){AppField(hex,{hex=it},"HEX","#007AFF");Action("Применить",Modifier.fillMaxWidth(),Regex("#[0-9A-Fa-f]{6}").matches(hex)){store.text("accent",hex);colorPrompt=false}}
+}
+
+@Composable private fun PingSignalIcon(){
+ val color=MaterialTheme.colorScheme.onSurface
+ Canvas(Modifier.size(22.dp)){
+  val w=size.width/7f
+  for(i in 0..3){val h=size.height*(.25f+i*.22f);drawRoundRect(color,androidx.compose.ui.geometry.Offset(i*w*1.7f,size.height-h),androidx.compose.ui.geometry.Size(w,h),androidx.compose.ui.geometry.CornerRadius(w/2))}
+ }
+}
+
+@Composable fun SubscriptionAddButton(open:(String,Boolean)->Unit){
+ var expanded by remember{mutableStateOf(false)}
+ val clipboard=LocalClipboardManager.current
+ Box{
+  if(LocalLook.current.glass)GIconButton(Icons.Outlined.Add,"Добавить подписку",{expanded=true})else IconButton(onClick={expanded=true}){Icon(Icons.Outlined.Add,"Добавить подписку")}
+  SubscriptionImportMenu(expanded,{expanded=false}){
+   GMenuItem("Вставить ссылку",Icons.Outlined.ContentPaste){expanded=false;open(clipboard.getText()?.text.orEmpty().trim(),false)}
+   GMenuItem("Сканировать QR-код",Icons.Outlined.QrCodeScanner){expanded=false;open("",true)}
+   GMenuItem("Ввести ссылку",Icons.Outlined.Link){expanded=false;open("",false)}
+  }
+ }
+}
+
+object ImportIntent{var value="";var scan=false}
+
+@Composable fun ProbeBadge(id:String,store:UiStore,runtime:VpnRuntime){
+ val alive=runtime.pings[id]!=null
+ val failed=runtime.failures[id]!=null
+ if(runtime.reports[id]?.startsWith("Частичный")==true){Txt("Част.",size=11,color=MaterialTheme.colorScheme.tertiary);return}
+ if(store.preference("probeDisplay","latency")=="alive"){
+  if(alive||failed)Icon(if(alive)Icons.Outlined.Check else Icons.Outlined.Close,if(alive)"Доступен"else"Нет ответа",Modifier.size(18.dp),tint=if(alive)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)else Txt("—",size=12,secondary=true)
+ }else Txt(runtime.pings[id]?.let{"$it мс"}?:if(failed)"Нет"else"—",size=11,secondary=!failed,color=if(failed)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+}

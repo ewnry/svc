@@ -1,0 +1,16 @@
+{
+  "repository": "runetfreedom/russia-v2ray-rules-dat",
+  "commit": "88f4d0e3933e7b58b388952bbf30a0fe2b298270",
+  "files": [
+    {
+      "file": "ru-geosite.dat",
+      "bytes": 92017793,
+      "sha256": "f3990c612876f94f79b58a0d08d73643a150909950f923046285fc68429f9ffc"
+    },
+    {
+      "file": "ru-geoip.dat",
+      "bytes": 18203327,
+      "sha256": "c85eff994bec05525cbced5268fa35c5fc56d10e5a6afb72b5304742c4fa080e"
+    }
+  ]
+}

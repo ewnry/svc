@@ -1,0 +1,1 @@
+Flag images bundled from https://flagcdn.com (flag country codes, 252 two-letter images). Runtime uses local drawable resources only; unknown countries use globe fallback.

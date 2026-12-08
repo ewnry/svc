@@ -1,0 +1,69 @@
+{
+  "happ": {
+    "roscom": {
+      "repo": "novev9/happ-geo",
+      "commit": "bb96c173fa731b9109746e4b25b752d78430e6ec",
+      "files": {
+        "geoip": {
+          "sha256": "dfcc620ca91fa3d3f1dd945bf8d43381d8e74352bbfd967462a827a0b496bb06",
+          "bytes": 419492
+        },
+        "geosite": {
+          "sha256": "765b86e4b6aed5da1a206304b5500c7668687fa1df8e8322c8a4961e1b672190",
+          "bytes": 67824
+        }
+      }
+    },
+    "ru-routing": {
+      "repo": "GrimbirdUsers/ru-routing-dat",
+      "commit": "887f55e7cef23106d36af07e63a922a9fbc1e5a7",
+      "files": {
+        "geoip": {
+          "sha256": "e999fa45e2fdd65431e66869101246a7f334f7b0b6e7da5a562536ddf05bb51e",
+          "bytes": 401688
+        },
+        "geosite": {
+          "sha256": "65683a8805fa8b29e890dc3980edd56fa3b75a31b973d073ca186d3a23892d1d",
+          "bytes": 279378
+        }
+      }
+    }
+  },
+  "npm": {
+    "repository": "runetfreedom/russia-v2ray-rules-dat",
+    "commit": "88f4d0e3933e7b58b388952bbf30a0fe2b298270",
+    "files": [
+      {
+        "file": "ru-geosite.dat",
+        "bytes": 92017793,
+        "sha256": "f3990c612876f94f79b58a0d08d73643a150909950f923046285fc68429f9ffc"
+      },
+      {
+        "file": "ru-geoip.dat",
+        "bytes": 18203327,
+        "sha256": "c85eff994bec05525cbced5268fa35c5fc56d10e5a6afb72b5304742c4fa080e"
+      }
+    ]
+  },
+  "subset": {
+    "ru-geosite.dat": {
+      "categories": [
+        "category-ads-all",
+        "category-gov-ru",
+        "category-ru",
+        "ru-available-only-inside",
+        "ru-blocked"
+      ],
+      "bytes": 6630065,
+      "sha256": "285e0eecae37d5dfe211013451fe68d058178db8e90f83e160e3b9e641165fdd"
+    },
+    "ru-geoip.dat": {
+      "categories": [
+        "ru-blocked"
+      ],
+      "bytes": 885866,
+      "sha256": "14caca78b29fe53f3394467939e3873e0b940f9f526798316eafbf393aad197b"
+    }
+  },
+  "note": "Happ lists observed via UI; Roscom priority follows user instruction, not screenshot. Personal npm IP is local-import data, not a public default."
+}
