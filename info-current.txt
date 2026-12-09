@@ -1,15 +1,15 @@
 {
-  "versionCode": 16,
-  "versionName": "0.6.5",
+  "versionCode": 17,
+  "versionName": "0.6.6",
   "changelog": [
-    "Исправлен перенос подписи кнопки во время загрузки обновления: высота кнопок больше не меняется.",
-    "Включает меню Glassy, переименование и JSON-редактор серверов из 0.6.4."
+    "Промежуточный шаг перехода на релизную подпись без удаления приложения.",
+    "После установки SVC предложит основной релиз 0.6.6; подтвердите второе обновление Android."
   ],
   "changelogEn": [
-    "Fixed wrapping of the update download button label, keeping action buttons at a stable height.",
-    "Includes Glassy menus, server renaming and the JSON editor from 0.6.4."
+    "Bridge update for migrating to the release signing key without uninstalling.",
+    "After installation, SVC offers the main 0.6.6 release. Confirm the second Android update."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.5-preview/SVC-0.6.5-release.apk",
-  "sha256": "77a2849bc41c1d6ea440be56bbaff0785327f2be61c54dbd663ddda36d2da5f2",
-  "size": 30909665
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.6/SVC-0.6.6-bridge.apk",
+  "sha256": "a683630ee4794d146f465f29c1b08d7049ba6ad2af8fb7eb1879332f37eac8a6",
+  "size": 30909081
 }
