@@ -1,17 +1,15 @@
 {
-  "versionCode": 15,
-  "versionName": "0.6.4",
+  "versionCode": 16,
+  "versionName": "0.6.5",
   "changelog": [
-    "Меню папок и действий сервера в Glassy открываются у кнопки, как в RPC.",
-    "Добавлены переименование сервера и редактор JSON с проверкой структуры.",
-    "Локальные изменения серверов сохраняются при перезапуске и обновлении той же подписки."
+    "Исправлен перенос подписи кнопки во время загрузки обновления: высота кнопок больше не меняется.",
+    "Включает меню Glassy, переименование и JSON-редактор серверов из 0.6.4."
   ],
   "changelogEn": [
-    "Glassy folder and server action menus open beside their buttons, matching RPC.",
-    "Added server renaming and a JSON editor with structural validation.",
-    "Local server edits survive restarts and refreshes of the same subscription."
+    "Fixed wrapping of the update download button label, keeping action buttons at a stable height.",
+    "Includes Glassy menus, server renaming and the JSON editor from 0.6.4."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.4-preview/SVC-0.6.4-release.apk",
-  "sha256": "d3d95d746f13c443981bccd7a32f8321e3b775b2b56cf552050c52560c063046",
-  "size": 30909817
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.5-preview/SVC-0.6.5-release.apk",
+  "sha256": "77a2849bc41c1d6ea440be56bbaff0785327f2be61c54dbd663ddda36d2da5f2",
+  "size": 30909665
 }
