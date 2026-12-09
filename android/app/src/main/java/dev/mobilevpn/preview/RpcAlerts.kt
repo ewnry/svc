@@ -71,7 +71,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
  val background=if(primary)colors.primary else colors.onSurface.copy(alpha=.075f)
  val foreground=if(destructive)Color(0xFFFF453A)else if(primary)colors.onPrimary else colors.primary
  Box(modifier.heightIn(min=44.dp).glassClip(RoundedCornerShape(24.dp)).glassBackground(background.copy(alpha=if(!enabled).12f else if(primary)if(pressed).75f else 1f else if(pressed).13f else .075f)).clickable(interaction,null,enabled=enabled,onClick=onClick).padding(horizontal=12.dp,vertical=11.dp),contentAlignment=Alignment.Center){
-  LocalizedText(label,color=if(enabled)foreground else colors.onSurface.copy(alpha=.3f),fontFamily=GlassFont,fontSize=16.sp,fontWeight=if(primary)FontWeight.SemiBold else FontWeight.Normal,textAlign=TextAlign.Center)
+  LocalizedText(label,color=if(enabled)foreground else colors.onSurface.copy(alpha=.3f),fontFamily=GlassFont,fontSize=16.sp,fontWeight=if(primary)FontWeight.SemiBold else FontWeight.Normal,textAlign=TextAlign.Center,maxLines=1,softWrap=false,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
  }
 }
 

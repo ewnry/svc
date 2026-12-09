@@ -37,6 +37,12 @@ val demoServers=mutableStateListOf<Server>()
  var design by mutableStateOf(read("design","material"));private set
  var theme by mutableStateOf(read("theme","system"));private set
  var accent by mutableStateOf(read("accent","system"));private set
+ var product by mutableStateOf(read("product","SVC"));private set
+ var dpiBackend by mutableStateOf(read("dpiBackend","Обычный"));private set
+ var dpiStrategy by mutableStateOf(read("dpiStrategy",""));private set
+ val tgws get()=product=="SDP"&&DpiCatalog.selected(this).engine=="tgws"
+ val needsVpnPermission get()=!rootedTransport&&!tgws
+ val rootedTransport get()=if(tgws)false else if(product=="SDP")DpiCatalog.selected(this).engine=="zapret2"||dpiBackend=="Root"else backend=="Root"
  var selected by mutableStateOf(read("server","nl1"));private set
  var mode by mutableStateOf(read("mode","Авто"));private set
  var backend by mutableStateOf(read("backend","Обычный"));private set
@@ -75,8 +81,13 @@ val demoServers=mutableStateListOf<Server>()
   val data=JSONObject();sub.expiresAt?.let{data.put("expire",it)};sub.usedBytes?.let{data.put("used",it)};sub.limitBytes?.let{data.put("total",it)};tracked?.let{data.put("trackedFrom",it)}
   prefs.edit().putString("meta:${sub.name}",data.toString()).apply()
  }
+ fun editServer(server:Server,name:String,json:String?=null){
+  val updated=ProfileRepository.edit(appContext,server,name,json)
+  val index=demoServers.indexOfFirst{it.id==server.id};if(index>=0)demoServers[index]=updated
+  if(json!=null&&selected==server.id)text("profileRevision",System.nanoTime().toString())
+ }
  fun replaceServers(source:String,servers:List<Server>){demoServers.removeAll{it.source==source};demoServers.addAll(servers.filter{it.id !in prefs.getStringSet("removedServers",emptySet())!!});order=order+servers.map{it.id}.filter{it !in order};if(demoServers.none{it.id==selected}&&servers.isNotEmpty())text("server",servers.first().id)}
- fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
+ fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"product"->product=value;"dpiBackend"->dpiBackend=value;"dpiStrategy"->dpiStrategy=value;"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
  fun number(key:String,value:Float){prefs.edit().putFloat(key,value).apply();when(key){"blur"->blur=value;"refraction"->refraction=value}}
  fun toggle(key:String,value:Boolean){prefs.edit().putBoolean(key,value).apply();when(key){"expert"->expert=value;"motion"->reduceMotion=value;"lan"->localNetwork=value}}
  fun favorite(id:String){favorites=if(id in favorites)favorites-id else favorites+id;prefs.edit().putStringSet("favorites",favorites).apply()}
@@ -95,7 +106,7 @@ val demoServers=mutableStateListOf<Server>()
   prefs.edit().putStringSet("removedServers",removed).apply()
   demoServers.removeAll{it.id==id};order=order-id;favorites=favorites-id;folders=folders.map{it.copy(servers=it.servers-id)};persistFolders()
   prefs.edit().putString("order",JSONArray(order).toString()).putStringSet("favorites",favorites).apply()
-  ProfileRepository.forget(setOf(id));if(selected==id)text("server",demoServers.firstOrNull()?.id.orEmpty())
+  SecureLinks.delete(appContext,"server-edit:$id");ProfileRepository.forget(setOf(id));if(selected==id)text("server",demoServers.firstOrNull()?.id.orEmpty())
  }
  fun deleteSubscription(name:String){
   val ids=demoServers.filter{it.source==name}.map{it.id}.toSet()
@@ -103,7 +114,7 @@ val demoServers=mutableStateListOf<Server>()
   folders=folders.map{it.copy(servers=it.servers.filter{key->key !in ids})};persistFolders()
   subscriptions=subscriptions.filterNot{it.name==name}
   prefs.edit().putString("subscriptions",JSONArray(subscriptions.map{it.name}).toString()).putString("order",JSONArray(order).toString()).putStringSet("favorites",favorites).remove("meta:$name").apply()
-  SecureLinks.delete(appContext,name);SecureLinks.delete(appContext,"profiles:$name");ProfileRepository.forget(ids)
+  SecureLinks.delete(appContext,name);SecureLinks.delete(appContext,"profiles:$name");ids.forEach{SecureLinks.delete(appContext,"server-edit:$it")};ProfileRepository.forget(ids)
   if(source==name)text("source",subscriptions.firstOrNull()?.name.orEmpty());if(selected in ids)text("server",demoServers.firstOrNull()?.id.orEmpty())
  }
  fun deleteRule(id:String){rules=rules.filterNot{it.id==id};persistRules()}

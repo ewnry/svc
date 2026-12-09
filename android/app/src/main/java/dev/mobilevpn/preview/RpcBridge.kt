@@ -33,6 +33,7 @@ class Remote(val store:UiStore){
  val edgeRefraction=MutableStateFlow(store.preference("edgeRefraction","true").toBoolean())
  fun setEdgeRefraction(value:Boolean){store.text("edgeRefraction",value.toString());edgeRefraction.value=value}
  val roundness=MutableStateFlow(store.floatPreference("glassRoundness",1f).takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f)
+ fun storeProduct()=store.product
  fun setRoundness(value:Float,persist:Boolean=true){val valid=value.takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f;roundness.value=valid;if(persist)store.number("glassRoundness",valid)}
  val design=MutableStateFlow(store.design);val theme=MutableStateFlow(store.theme);val liquidStyle=MutableStateFlow(store.liquid.lowercase());val liquidBlur=MutableStateFlow(store.blur);val liquidTint=MutableStateFlow(.32f);val liquidRefraction=MutableStateFlow(store.refraction);val reduceTransparency=MutableStateFlow(false);val reduceMotion=MutableStateFlow(store.reduceMotion);val accent=MutableStateFlow(store.accent)
  val wallpaper=MutableStateFlow(store.preference("wallpaper","sky"));val wallpaperBlur=MutableStateFlow(store.floatPreference("wallpaperBlur",0f));val wallpaperDim=MutableStateFlow(store.floatPreference("wallpaperDim",.16f))

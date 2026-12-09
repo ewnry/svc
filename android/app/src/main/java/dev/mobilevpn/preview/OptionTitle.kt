@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 fun optionQualifier(label:String):Pair<String,String>?=when(label){
+ "SVC · VPN"->"SVC" to "VPN"
+ "SDP · DPI"->"SDP" to "DPI"
  "Скрытый · Root"->"Скрытый" to "Root"
  "Прокси · GET"->"Прокси" to "GET"
  "Прокси · HEAD"->"Прокси" to "HEAD"

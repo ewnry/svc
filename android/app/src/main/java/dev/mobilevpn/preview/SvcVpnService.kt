@@ -28,7 +28,7 @@ class SvcVpnService:VpnService(){
  private var networkJob:Job?=null
  private var rootWatchJob:Job?=null
  private var reconfigureJob:Job?=null
- private val configurationKeys=setOf("mode","dns","dnsAddress","backend","lan","expert","rfPreset","customRoutingProfiles","rules","routingIpv4","routingIpv6")
+ private val configurationKeys=setOf("mode","dns","dnsAddress","backend","lan","expert","rfPreset","customRoutingProfiles","rules","dpiStrategy","dpiBackend","dpiDns","profileRevision","routingIpv4","routingIpv6")
  private val preferencesListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener{_,key->
   if(key!=null&&(key in configurationKeys||key.startsWith("route:")||key.startsWith("expert")||key.startsWith("fragment")||key.startsWith("noise"))&&VpnStatus.state.value in listOf("connecting","connected")&&!stopping){
    reconfigureJob?.cancel()
@@ -39,6 +39,10 @@ class SvcVpnService:VpnService(){
  private val checkRequests=kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
  @Volatile private var tunnel:ParcelFileDescriptor?=null
  @Volatile private var core:CoreController?=null
+ private var rootDpi:RootDpiSession?=null
+ private var tgwsSession:TgWsSession?=null
+ private var dpiSession:DpiSession?=null
+ private var dpiWatchJob:Job?=null
  @Volatile private var rootTunnel:RootTunnel?=null
  @Volatile private var stopping=false
  private var destroyed=false
@@ -75,16 +79,38 @@ class SvcVpnService:VpnService(){
   startJob=scope.launch{
    var phase="config"
    try{
-    val rooted=settings.backend=="Root"
-    if(!rooted)check(prepare(this@SvcVpnService)==null){"Откройте SVC и подтвердите разрешение Android на VPN"}
-    else {
+    val rooted=settings.rootedTransport
+    if(settings.needsVpnPermission)check(prepare(this@SvcVpnService)==null){"Откройте SVC и подтвердите разрешение Android на VPN"}
+    else if(rooted){
      val manager=getSystemService(android.net.ConnectivityManager::class.java)
      check(manager.allNetworks.none{manager.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)==true}){"Отключите другой VPN перед запуском root-режима"}
     }
-    val servers=ProfileRepository.restore(this@SvcVpnService,settings.subscriptions.map{it.name})
-    VpnStatus.serverName.value=servers.firstOrNull{it.id==selected}?.name?:"Выбранный сервер"
-    val source=ProfileRepository.config(selected)?:error("Сначала обновите подписку и выберите сервер")
-    var config=ConfigAssembler.build(source,settings)
+    if(settings.tgws){
+     phase="tgws";VpnStatus.serverName.value="TG WS"
+     val session=TgWsSession(this@SvcVpnService);tgwsSession=session;session.open();ensureActive()
+     VpnStatus.routingMode.value="TG WS";VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
+     dpiWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="TG WS остановлен. Включите прокси повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}
+     healthJob=scope.launch{while(isActive&&!stopping){checkRequests.receive();val result=TgWsSession.check(this@SvcVpnService);VpnStatus.latency.value=result.millis?:-1L;VpnControl.showNotification(this@SvcVpnService,"connected")}}
+     return@launch
+    }
+    if(settings.product=="SDP"&&DpiCatalog.selected(settings).engine=="zapret2"){
+     phase="root"
+     val strategy=DpiCatalog.selected(settings);VpnStatus.serverName.value=strategy.name
+     val session=RootDpiSession(this@SvcVpnService,strategy);rootDpi=session;session.open();ensureActive();check(RootDpiSession.health()>=0){"Нет ответа после включения DPI"}
+     VpnStatus.routingMode.value="SDP";VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
+     rootWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="zapret2 остановлен. Сеть восстановлена.";withContext(Dispatchers.Main){shutdown(failed=true)}}}
+     healthJob=scope.launch{while(isActive&&!stopping){val measured=if(NetworkAccess.available.value)RootDpiSession.health()else -1L;VpnStatus.latency.value=measured;VpnControl.showNotification(this@SvcVpnService,"connected");withTimeoutOrNull(20000){checkRequests.receive()}}}
+     return@launch
+    }
+    var config=if(settings.product=="SDP"){
+     val strategy=DpiCatalog.selected(settings);VpnStatus.serverName.value=strategy.name
+     val session=DpiSession(this@SvcVpnService,strategy);dpiSession=session;session.open();session.config(settings)
+    }else{
+     val servers=ProfileRepository.restore(this@SvcVpnService,settings.subscriptions.map{it.name})
+     VpnStatus.serverName.value=servers.firstOrNull{it.id==selected}?.name?:"Выбранный сервер"
+     val source=ProfileRepository.config(selected)?:error("Сначала обновите подписку и выберите сервер")
+     ConfigAssembler.build(source,settings)
+    }
     ensureActive();Libv2ray.initCoreEnv(filesDir.absolutePath,"")
     val controller=Libv2ray.newCoreController(object:CoreCallbackHandler{override fun startup()=0L;override fun shutdown()=0L;override fun onEmitStatus(code:Long,status:String)=0L})
     ensureActive();core=controller
@@ -110,6 +136,7 @@ class SvcVpnService:VpnService(){
      phase="root";val session=rootTunnel?:error("Root-подключение отменено");session.activate();ensureActive()
      rootWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="Root-туннель остановился. Сеть восстановлена, подключитесь повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}
     }
+    dpiSession?.let{session->dpiWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="DPI остановлен. Подключитесь повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}}
     if(stopping)throw CancellationException()
     VpnStatus.routingMode.value=settings.mode;VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
     healthJob=scope.launch{
@@ -132,7 +159,7 @@ class SvcVpnService:VpnService(){
     if(stopping)return@launch
     val diagnostic=(phase+": "+e.javaClass.simpleName+": "+e.message.orEmpty()).replace(Regex("https?://\\S+"),"[URL]").replace(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F-]{27,}"),"[UUID]").replace(Regex("[A-Za-z0-9_+/=-]{36,}"),"[secret]").takeLast(1200)
     getSharedPreferences("vpn-diagnostics",0).edit().putString("last-start-error",diagnostic).apply()
-    VpnStatus.error.value=when(phase){
+    VpnStatus.error.value=if(phase=="tgws"){if(e is java.net.BindException)"Порт TG WS занят. Отключите другой локальный прокси."else "Не удалось включить TG WS. Попробуйте ещё раз."}else if(settings.product=="SDP")if(phase=="root")"Не удалось включить DPI. Проверьте root-доступ и выбранную стратегию."else"Не удалось включить DPI. Попробуйте другую стратегию."else when(phase){
      "config"->if(e is IllegalArgumentException||e is IllegalStateException)e.message?.takeIf{!it.contains("://")||it.startsWith("Укажите адрес DNS")||it.startsWith("DNS:")}?:"Проверьте DNS и маршрутизацию."else "Не удалось собрать настройки профиля."
      "tun"->"Android не разрешил создать VPN-интерфейс. Подтвердите подключение в SVC."
      "root"->e.message?.takeIf{it.startsWith("Root")||it.startsWith("Требуется root")||it.startsWith("Не получен root")||it.startsWith("Не найден компонент")||it.startsWith("Не удалось настроить root")}?:"Не удалось включить root-режим. Проверьте разрешение root для SVC."
@@ -146,12 +173,15 @@ class SvcVpnService:VpnService(){
  }
  private fun shutdown(failed:Boolean=false){
   if(stopping||cleanupDone)return
-  stopping=true;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;rootWatchJob?.cancel();rootWatchJob=null;update("stopping")
+  stopping=true;dpiWatchJob?.cancel();dpiWatchJob=null;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;rootWatchJob?.cancel();rootWatchJob=null;update("stopping")
   // VpnService remains system-bound: stopSelf alone does not close its TUN.
   val descriptor=tunnel;tunnel=null;runCatching{descriptor?.close()}
   CoroutineScope(SupervisorJob()+Dispatchers.IO).launch{
    val root=rootTunnel;rootTunnel=null;runCatching{root?.close()}
+   val rootFilter=rootDpi;rootDpi=null;runCatching{rootFilter?.close()}
    val controller=core;core=null;runCatching{controller?.stopLoop()}
+   val dpi=dpiSession;dpiSession=null;runCatching{dpi?.close()}
+   val tg=tgwsSession;tgwsSession=null;runCatching{tg?.close()}
    withContext(Dispatchers.Main){
     VpnStatus.started.value=0L;VpnStatus.latency.value=null;update(if(failed)"error"else"disconnected")
     val next=pendingServer;pendingServer=null

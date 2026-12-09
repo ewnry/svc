@@ -40,7 +40,7 @@ import androidx.core.content.FileProvider
  }
  LaunchedEffect(ready){if(ready!=null&&!handled)requestInstall()}
  if(prompt&&info!=null)RpcAlert("Доступна SVC ${info!!.version}",info!!.localizedChanges().take(5).joinToString("\n• ",prefix="• ").take(650),"Обновить",{AppUpdates.dismiss(context)},{AppUpdates.start(context)},cancelLabel="Позже")
- if(progress!=null)RpcAlert("Загрузка обновления","${progress}%","Загружается…",{AppUpdates.cancel()},{},cancelLabel="Отменить",enabled=false)
+ if(progress!=null)RpcAlert("Загрузка обновления","${progress}%","Загрузка",{AppUpdates.cancel()},{},cancelLabel="Отменить",enabled=false)
  if(error.isNotBlank())RpcAlert("Обновление SVC",error,"Понятно",{AppUpdates.error.value=""},{AppUpdates.error.value=""})
  if(message.isNotBlank())RpcAlert("Обновление SVC",message,"Понятно",{AppUpdates.message.value=""},{AppUpdates.message.value=""})
 }

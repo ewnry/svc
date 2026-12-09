@@ -1,0 +1,50 @@
+{
+  "core": {
+    "repo": "https://github.com/hufrea/byedpi",
+    "tag": "v0.17.3",
+    "sha256": "48ebbbc3e76fef5d7f97ed404756a8db2c947287f9ec421671e09c7a269c6720",
+    "commit": "ba532298de7b28cfe854aea83d061369d13ca290",
+    "toolchain": "Android NDK r27c, clang target aarch64-linux-android33"
+  },
+  "catalogs": [
+    {
+      "repo": "https://github.com/romanvht/ByeByeDPI",
+      "commit": "e0061427e7d1fea14b4178c908c5f8c2d60d8b3f"
+    },
+    {
+      "repo": "https://github.com/rupleide/NetFixMobile",
+      "commit": "ae6c5d7382ac2c4d41cd00ced0609cf68cb29f37"
+    }
+  ],
+  "rootCore": {
+    "repo": "https://github.com/bol-van/zapret2",
+    "tag": "v1.0.7",
+    "sha256": "9eb655ece579569741cf6514fcef4b71838660b0f346b4a43c04cbde2bfca280"
+  },
+  "rootCatalog": {
+    "repo": "https://github.com/zapret-discordyoutube/magisk-zapret2",
+    "commit": "378947743bd5e6018097c3e89916c28fa670fc7d",
+    "license": "AGPL-3.0"
+  },
+  "quicProbe": {
+    "module": "github.com/quic-go/quic-go",
+    "version": "v0.66.0",
+    "license": "MIT",
+    "purpose": "HTTP/3-only connectivity check; TLS certificate verification enabled"
+  },
+  "tgws": {
+    "repo": "https://github.com/valnesfjord/tg-ws-proxy-rs",
+    "commit": "02a82961a4588882f8604f50df781e5918997c32",
+    "version": "2.8.2",
+    "license": "MIT",
+    "sha256": "630c2dd540cbd925069f00389dab21947587bd683dc3b8c798d0f6deff7dd03a",
+    "target": "aarch64-linux-android",
+    "api": 33,
+    "wrapper": "native/tgws/main.rs; listener-only MTProto connectivity check; upstream network core unchanged"
+  },
+  "strategyIcons": {
+    "ByeByeDPI": "https://github.com/romanvht/ByeByeDPI/blob/master/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+    "NetFix": "https://github.com/rupleide/NetFixMobile/blob/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+    "license": "Original app icons copied unmodified; source repository licenses included in assets/licenses. Telegram uses the same bundled favicon as the service catalog."
+  }
+}

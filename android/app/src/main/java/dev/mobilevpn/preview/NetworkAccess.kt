@@ -14,7 +14,7 @@ object NetworkAccess{
  private fun ipv6(properties:LinkProperties?)=properties!=null&&properties.routes.any{it.isDefaultRoute&&it.destination.address is java.net.Inet6Address}&&properties.linkAddresses.any{it.address is java.net.Inet6Address&&!it.address.isLinkLocalAddress&&!it.address.isLoopbackAddress&&!it.address.isAnyLocalAddress}
  fun directIpv6Available(context:Context):Boolean{
   val manager=context.getSystemService(ConnectivityManager::class.java)
-  val network=manager.activeNetwork?.takeIf{manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==false}?:physicalNetwork?:return false
+  val network=manager.activeNetwork?.takeIf{manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)==false}?:physicalNetwork?.takeIf{manager.getNetworkCapabilities(it)!=null}?:manager.allNetworks.filter{manager.getNetworkCapabilities(it)?.let{c->!c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)}==true}.sortedByDescending{manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)==true}.firstOrNull()?:return false
   return ipv6(manager.getLinkProperties(network))
  }
  fun observe(context:Context){

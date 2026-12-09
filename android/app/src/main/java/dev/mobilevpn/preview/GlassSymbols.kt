@@ -25,6 +25,7 @@ private val symbols=mapOf(
     "AltRoute" to 0xf6e5,
     "Route" to 0xf6e5,
     "Tune" to 0xf906,
+    "HelpOutline" to 0xf78f,
     "Block" to 0xf405,
     "Dns" to 0xf625,
     "PhoneAndroid" to 0xf7cd,

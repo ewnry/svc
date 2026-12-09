@@ -12,7 +12,7 @@ import libv2ray.Libv2ray
 val LocalVpnRuntime=staticCompositionLocalOf<VpnRuntime>{error("Missing runtime")}
 @Stable class VpnRuntime(private val scope:CoroutineScope,private val context:Context,private val store:UiStore){
  var state by mutableStateOf("disconnected");private set
- var stage by mutableStateOf("Запускаем VPN");private set
+ var stage by mutableStateOf(if(store.product=="SDP")"Включаем DPI"else"Запускаем VPN");private set
  var error by mutableStateOf("");private set
  var seconds by mutableLongStateOf(0);private set
  val elapsed:String get()="%02d:%02d:%02d".format(seconds/3600,seconds/60%60,seconds%60)
@@ -51,9 +51,10 @@ val LocalVpnRuntime=staticCompositionLocalOf<VpnRuntime>{error("Missing runtime"
  fun clearError(){error="";VpnStatus.error.value=""}
  fun toggle(selected:String){
   if(state=="stopping")return
+  if(store.product=="SDP"&&DpiChecks.current.value!=null){error="Сначала остановите проверку стратегий";return}
   if(VpnControl.active()){VpnControl.stop(context);return}
   try{NetworkAccess.requireAccess()}catch(e:IllegalStateException){error=e.message.orEmpty();return}
-  if(ProfileRepository.config(selected)==null){error="Обновите подписку и выберите сервер.";return}
+  if(store.product!="SDP"&&ProfileRepository.config(selected)==null){error="Обновите подписку и выберите сервер.";return}
   VpnControl.start(context,selected)
  }
  fun ping(id:String){

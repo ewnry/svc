@@ -32,7 +32,32 @@ object ProfileRepository{
   }
   configs.putAll(staged);return result.distinctBy{it.id}
  }
- fun restore(context:Context,sources:List<String>):List<Server> = sources.flatMap{source->runCatching{SecureLinks.load(context,"profiles:$source")?.let{parse(source,it)}?:emptyList()}.getOrDefault(emptyList())}
+ fun overrides(context:Context,servers:List<Server>)=servers.map{server->
+  val saved=SecureLinks.load(context,"server-edit:${server.id}")?.let(::JSONObject)?:return@map server
+  var result=server
+  saved.optString("json").takeIf{it.isNotBlank()}?.let{
+   val checked=parse("local-validation",it).single();forget(setOf(checked.id));configs[server.id]=it
+   result=result.copy(protocol=checked.protocol)
+  }
+  result.copy(name=saved.optString("name").ifBlank{server.name})
+ }
+ fun edit(context:Context,server:Server,name:String,json:String?=null):Server{
+  require(name.isNotBlank()&&name.length<=180){"Введите название сервера"}
+  val saved=SecureLinks.load(context,"server-edit:${server.id}")?.let(::JSONObject)?:JSONObject()
+  var metadata=server
+  if(json!=null){
+   require(json.toByteArray().size<=1024*1024){"Профиль больше 1 МБ"}
+   val objectValue=JSONObject(json)
+   val outbounds=objectValue.getJSONArray("outbounds");require(outbounds.length()>0&&(0 until outbounds.length()).all{outbounds.getJSONObject(it).optString("protocol").isNotBlank()}){"Неверные outbounds"}
+   val checked=parse("local-validation",objectValue.toString()).single()
+   metadata=server.copy(protocol=checked.protocol,flag=checked.flag.ifBlank{server.flag})
+   forget(setOf(checked.id));saved.put("json",objectValue.toString())
+  }
+  saved.put("name",name.trim());SecureLinks.save(context,"server-edit:${server.id}",saved.toString())
+  saved.optString("json").takeIf{it.isNotBlank()}?.let{configs[server.id]=it}
+  return metadata.copy(name=name.trim())
+ }
+ fun restore(context:Context,sources:List<String>):List<Server> = sources.flatMap{source->runCatching{SecureLinks.load(context,"profiles:$source")?.let{overrides(context,parse(source,it))}?:emptyList()}.getOrDefault(emptyList())}
  suspend fun refresh(context:Context,source:String):SubscriptionUpdate = withContext(Dispatchers.IO){
   NetworkAccess.requireAccess()
   val link=SecureLinks.load(context,source)?:throw IllegalArgumentException("Добавьте ссылку подписки")
@@ -52,7 +77,7 @@ object ProfileRepository{
    require(response.isSuccessful){"Подписка ответила HTTP ${response.code}"}
    val bytes=response.body?.byteStream()?.use{it.readNBytes(16*1024*1024+1)}?:error("Пустой ответ подписки")
    require(bytes.size<=16*1024*1024){"Подписка больше 16 МБ"}
-   val text=String(bytes,Charsets.UTF_8);val servers=parse(source,text)
+   val text=String(bytes,Charsets.UTF_8);val servers=overrides(context,parse(source,text))
    SecureLinks.save(context,"profiles:$source",text)
    val fields=response.header("subscription-userinfo").orEmpty().split(';').mapNotNull{entry->val pair=entry.trim().split('=',limit=2);if(pair.size==2)pair[1].toLongOrNull()?.let{pair[0] to it}else null}.toMap()
    val used=runCatching{Math.addExact(fields["upload"]?:0L,fields["download"]?:0L)}.getOrDefault(0L)

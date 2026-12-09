@@ -74,7 +74,7 @@ val Inter=GlassFont
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
  if(!LocalLook.current.glass){Icon(icon,label?.let(L10n::text),modifier.size(24.dp),tint);return}
- val glyph=when(icon.name.substringAfterLast('.')){"PowerSettingsNew"->0xf785;"Settings"->0xf43c;"Dns","Storage"->0xf625;"ChevronRight"->0xf3d3;"ChevronLeft","ArrowBack"->0xf3d2;"ExpandMore"->0xf5d5;"Check","Done"->0xf3fd;"Close"->0xf404;"Search"->0xf4a5;"Add"->0xf489;"Folder","FolderOpen"->0xf434;"CreateNewFolder"->0xf678;"Favorite","FavoriteBorder"->0xf3e9;"MoreHoriz","MoreVert"->0xf46a;"Palette"->0xf8c8;"Language","Public","Route","AltRoute"->0xf6e5;"Tune","Sort"->0xf906;"Refresh"->0xf49a;"Delete","DeleteOutline"->0xf4c4;"ArrowUpward"->0xf5e5;"ArrowDownward"->0xf5d5;"DarkMode","Bedtime"->0xf71c;else->0xf804}
+ val glyph=when(icon.name.substringAfterLast('.')){"PowerSettingsNew"->0xf785;"Settings"->0xf43c;"Dns","Storage"->0xf625;"ChevronRight"->0xf3d3;"ChevronLeft","ArrowBack"->0xf3d2;"ExpandMore"->0xf5d5;"Check","Done"->0xf3fd;"Close"->0xf404;"Search"->0xf4a5;"HelpOutline"->0xf78f;"Add"->0xf489;"Folder","FolderOpen"->0xf434;"CreateNewFolder"->0xf678;"Favorite","FavoriteBorder"->0xf3e9;"MoreHoriz","MoreVert"->0xf46a;"Palette"->0xf8c8;"Language","Public","Route","AltRoute"->0xf6e5;"Tune","Sort"->0xf906;"Refresh"->0xf49a;"Delete","DeleteOutline"->0xf4c4;"ArrowUpward"->0xf5e5;"ArrowDownward"->0xf5d5;"DarkMode","Bedtime"->0xf71c;else->0xf804}
  val context=LocalContext.current;val face=remember{androidx.core.content.res.ResourcesCompat.getFont(context,R.font.cupertino)}
  Canvas(modifier.size(24.dp).semantics{if(label!=null)contentDescription=L10n.text(label)}.drawWithCache{val paint=android.graphics.Paint(3).apply{typeface=face;textSize=minOf(size.width,size.height);color=tint.toArgb()};val path=android.graphics.Path();val text=String(Character.toChars(glyph));paint.getTextPath(text,0,text.length,0f,0f,path);val b=android.graphics.RectF();path.computeBounds(b,true);onDrawBehind{drawIntoCanvas{it.nativeCanvas.save();it.nativeCanvas.translate((size.width-b.width())/2-b.left,(size.height-b.height())/2-b.top);it.nativeCanvas.drawPath(path,paint);it.nativeCanvas.restore()}}}){}
 }
@@ -104,8 +104,9 @@ val Inter=GlassFont
 
 @Composable fun Sep(){HorizontalDivider(Modifier.padding(start=16.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))}
 
-@Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit){
- if(LocalLook.current.glass)GSwitch(checked,onChange)else Switch(checked,onChange)
+@Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit){AppSwitch(checked,onChange,true)}
+@Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit,enabled:Boolean){
+ if(LocalLook.current.glass)GSwitch(checked,onChange,enabled)else Switch(checked,onChange,enabled=enabled)
 }
 
 @Composable fun BottomNav(tab:Int,onChoose:(Int)->Unit){

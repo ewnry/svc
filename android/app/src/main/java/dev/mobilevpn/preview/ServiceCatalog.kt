@@ -35,8 +35,7 @@ private data class ServiceEntry(val name:String,val domain:String,val icon:Strin
     LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp)){
      items(matches,key={it.domain}){service->
       Row(Modifier.fillMaxWidth().height(64.dp).glassClip(RoundedCornerShape(14.dp)).clickable{selected=if(service.domain in selected)selected-service.domain else selected+service.domain}.padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-       val id=remember(service.icon){context.resources.getIdentifier(service.icon,"drawable",context.packageName)}
-       if(id!=0)Image(androidx.compose.ui.res.painterResource(id),null,Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)))else VIcon(Icons.Outlined.Public,null,Modifier.size(36.dp))
+       ServiceArtwork(service.icon)
        Column(Modifier.weight(1f)){Txt(service.name,size=15,maxLines=1);Txt(service.domain,size=12,secondary=true,maxLines=1)}
        val chosen=service.domain in selected;val color=MaterialTheme.colorScheme.primary
        if(LocalLook.current.glass){

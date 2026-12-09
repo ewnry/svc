@@ -47,7 +47,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
    else StyledConnectionScreen(store,style,tunnel,connect,servers)
    }
   }
-  SelectedServer(store,servers)
+  if(store.product=="SDP")DpiSelectedStrategy(store,servers)else SelectedServer(store,servers)
  }
 }
 
@@ -58,9 +58,9 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
  val available by NetworkAccess.available.collectAsState();val latency by VpnStatus.latency.collectAsState()
  val glass=LocalLook.current.glass;val colors=MaterialTheme.colorScheme
  val status=when{state=="stopping"->"Отключение…";connected&&!available&&!preview->"Ожидание сети…";connected->"Подключено";busy->"Подключение…";else->"Не подключено"}
- val detail=if(state=="stopping")""else if(connected){if(preview)"00:12:48"else runtime.elapsed}else if(busy){if(preview)"Запускаем VPN"else runtime.stage}else"Simple VPN Client"
+ val detail=if(state=="stopping")""else if(connected){if(preview)"00:12:48"else runtime.elapsed}else if(busy){if(preview)"Запускаем VPN"else runtime.stage}else if(store.tgws)"Для Telegram"else if(store.product=="SDP")"Simple DPI Bypass"else"Simple VPN Client"
  @Composable fun route(){
-  Row(Modifier.glassClip(CircleShape).then(if(glass)Modifier.rpcChrome(CircleShape)else Modifier.glassBackground(colors.surfaceContainerHigh,CircleShape)).clickable(onClick=tunnel).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Txt(store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.size(18.dp))}
+  Row(Modifier.glassClip(CircleShape).then(if(glass)Modifier.rpcChrome(CircleShape)else Modifier.glassBackground(colors.surfaceContainerHigh,CircleShape)).clickable(onClick=tunnel).padding(horizontal=16.dp,vertical=11.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Txt(if(store.product=="SDP")if(store.tgws)"Telegram"else if(store.rootedTransport)"Root"else"Локальный режим"else store.mode,size=14);VIcon(Icons.Outlined.ExpandMore,null,Modifier.size(18.dp))}
  }
  @Composable fun stats(){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
@@ -74,14 +74,14 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
   if(landscape){
    Row(Modifier.fillMaxSize().padding(horizontal=24.dp,vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(24.dp),verticalAlignment=Alignment.CenterVertically){
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-     Txt("SVC",size=20,bold=true);Txt(status,size=22,bold=true);Txt(detail,size=13,secondary=true)
+     ProductSwitcher(store,size=20);Txt(status,size=22,bold=true);Txt(detail,size=13,secondary=true)
      route()
     }
     Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){HomePower(store,connected,busy,connect,small=true,landscape=true);Spacer(Modifier.height(8.dp));Txt(if(state=="stopping")"Отключение…"else if(busy)"Отменить"else if(connected)"Отключиться"else"Подключиться",size=15,bold=true)}
    }
   }else if(style=="compact"){
    Column(Modifier.fillMaxSize().padding(horizontal=24.dp),horizontalAlignment=Alignment.CenterHorizontally){
-    Row(Modifier.fillMaxWidth().padding(top=20.dp,bottom=18.dp),verticalAlignment=Alignment.CenterVertically){Txt("SVC",Modifier.weight(1f),size=32,bold=true);route()}
+    Row(Modifier.fillMaxWidth().padding(top=20.dp,bottom=18.dp),verticalAlignment=Alignment.CenterVertically){ProductSwitcher(store,Modifier.weight(1f));route()}
     Spacer(Modifier.weight(1f))
     HomeStatus(status,if(connected)""else detail)
     Spacer(Modifier.height(24.dp))
@@ -93,7 +93,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
    }
   }else{
    Column(Modifier.fillMaxSize().padding(horizontal=24.dp),horizontalAlignment=Alignment.CenterHorizontally){
-    Row(Modifier.fillMaxWidth().padding(top=20.dp)){Txt("Подключение",size=32,bold=true)}
+    Row(Modifier.fillMaxWidth().padding(top=20.dp)){ProductSwitcher(store)}
     Spacer(Modifier.weight(1f))
     HomeStatus(status,detail);Spacer(Modifier.height(if(short)18.dp else 30.dp))
     Box(contentAlignment=Alignment.Center){
@@ -114,7 +114,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
  AnimatedContent(status,label="home status"){Txt(it,size=26,bold=true)}
  if(detail.isNotBlank())Txt(detail,Modifier.padding(top=8.dp),size=14,secondary=true)
 }
-@Composable private fun HomePower(store:UiStore,connected:Boolean,busy:Boolean,connect:()->Unit,small:Boolean,landscape:Boolean=false){
+@Composable internal fun HomePower(store:UiStore,connected:Boolean,busy:Boolean,connect:()->Unit,small:Boolean,landscape:Boolean=false){
  val choice=homeShape(store);val glass=LocalLook.current.glass;val shape=homeButtonShape(choice,glass)
  val size=if(landscape)88.dp else if(small)132.dp else 184.dp;val colors=MaterialTheme.colorScheme
  val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState()

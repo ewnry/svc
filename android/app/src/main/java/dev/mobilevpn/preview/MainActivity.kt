@@ -43,7 +43,7 @@ class MainActivity:ComponentActivity(){
  var profilesReady by remember{mutableStateOf(false)}
  LaunchedEffect(store){store.loadProfiles();profilesReady=true}
  val externalConnect by VpnLaunchRequest.requests.collectAsState()
- LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(store.backend!="Root"&&request!=null)permission.launch(request)else mock.toggle(store.selected)}}
+ LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&request!=null)permission.launch(request)else mock.toggle(store.selected)}}
  AppUpdateUi()
  PackageMigrationUi()
  CompositionLocalProvider(LocalVpnRuntime provides mock){
@@ -57,12 +57,12 @@ class MainActivity:ComponentActivity(){
  Column(Modifier.fillMaxSize().statusBarsPadding()){
   if(look.glass&&page.isEmpty())RpcTopBar(store,tab,{page="tunnel"},{dialog="addSubscription"})
   Box(Modifier.weight(1f)){
-   AnimatedContent(if(page.isNotEmpty())page else "tab$tab",transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){route->
+   AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
     when(route){
-     "tab0"->ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.backend!="Root"&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
-     "tab1"->ServerHub(store,{action->when{action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
+     "tab0"->if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
+     "tab1"->if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
      "services"->ServiceCatalog(store){page="rules"}
-     "tab2"->RpcSettings(store,{page=it})
+     "tab2"->if(product=="SDP")DpiSettings(store,{page=it})else RpcSettings(store,{page=it})
      else->{if(look.glass&&route.startsWith("appearance")){Column(Modifier.fillMaxSize()){Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.ChevronLeft,"Назад",{goBack()});Spacer(Modifier.weight(1f))};when(val sub=route.substringAfter("/","")){"Акцент"->GlassAccentSettings(LocalVpnRemote.current!!);"Главный экран"->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)){GText("Главный экран",Modifier.padding(bottom=18.dp),size=34,weight=androidx.compose.ui.text.font.FontWeight.Bold);HomeStyleSettings(store)};"Обои"->GlassWallpaperSettings(LocalVpnRemote.current!!);else->GlassAppearance(LocalVpnRemote.current!!,sub){page="appearance/$it"}}}}else VpnDetails(if(route.startsWith("appearance/"))"appearance"else route,store,{goBack()},{if(it=="services")page="services"else if(it.startsWith("open:")){val next=it.removePrefix("open:");if(page.startsWith("advanced")&&!next.startsWith("advanced"))detailedReturn=page;page=next}else dialog=it})}
     }
    }

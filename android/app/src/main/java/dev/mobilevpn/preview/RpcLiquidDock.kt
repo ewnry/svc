@@ -33,7 +33,8 @@ import kotlin.math.*
 // Refraction source and indicator are separate layers, following Backdrop's catalog.
 // Tap changes the destination directly; only a real drag enables the enlarged lens.
 @Composable fun RpcLiquidDock(selected:Int,onSelect:(Int)->Unit){
-    val names=listOf("Подключение","Серверы","Настройки")
+    val sdp=LocalVpnRemote.current?.storeProduct()=="SDP"
+    val names=listOf("Подключение",if(sdp)"Стратегии"else"Серверы","Настройки")
     val icons=listOf(Icons.Outlined.PowerSettingsNew,Icons.Outlined.Dns,Icons.Outlined.Settings)
     val look=LocalRpcLook.current;val contour=glassShape(CircleShape);val page=LocalBackdrop.current?:return
     val renderedTabs=rememberLayerBackdrop()

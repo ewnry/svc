@@ -27,7 +27,7 @@ data class UpdateInfo(val code:Long,val version:String,val url:String,val sha256
  }
 }
 object AppUpdates{
- private const val INFO="https://raw.githubusercontent.com/ewnry/svc/main/info-current.txt"
+ private const val INFO="https://raw.githubusercontent.com/ewnry/svc/main/info-release.txt"
  private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
  val info=MutableStateFlow<UpdateInfo?>(null)
  val checking=MutableStateFlow(false)
@@ -90,7 +90,9 @@ object AppUpdates{
   require(archive.applicationInfo?.minSdkVersion?.let{it<=Build.VERSION.SDK_INT}==true){"Нужна более новая версия Android"}
   val old=local.signingInfo?.apkContentsSigners?.map{it.toCharsString()}?.toSet()
   val next=archive.signingInfo?.apkContentsSigners?.map{it.toCharsString()}?.toSet()
-  require(!old.isNullOrEmpty()&&old==next){"Подпись APK отличается от установленной SVC"}
+  val history=archive.signingInfo?.signingCertificateHistory?.map{it.toCharsString()}.orEmpty()
+  val rotated=old?.size==1&&next?.size==1&&archive.signingInfo?.hasMultipleSigners()==false&&history.lastOrNull()==next.single()&&history.indexOf(old.single()).let{it>=0&&it<history.lastIndex}
+  require(!old.isNullOrEmpty()&&(old==next||rotated)){"Подпись APK отличается от установленной SVC"}
   return archive
  }
  fun verify(context:Context,file:File,expected:UpdateInfo){

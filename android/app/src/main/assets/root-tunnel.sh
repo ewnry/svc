@@ -6,6 +6,29 @@ TUN=svcroot0; TABLE=51888; PRIORITY=1000; MARK=0x20000000/0x20000000
 CHAIN="SVC_ROOT_$APP_UID"
 LOCK="/data/local/tmp/svc-root-$APP_UID.lock"
 CHILD=; WATCH=; OWN4=0; OWN6=0; ROUTES=0
+if [ -d "$LOCK" ]; then
+ OLD_PID=$(cat "$LOCK/pid" 2>/dev/null || true)
+ OLD_HELPER=$(cat "$LOCK/helper" 2>/dev/null || true)
+ LIVE=0
+ for old in "$OLD_PID" "$OLD_HELPER";do
+  case "$old" in ''|*[!0-9]*) continue ;; esac
+  if [ "$old" -gt 1 ] && kill -0 "$old" 2>/dev/null;then LIVE=1;fi
+ done
+ if [ "$LIVE" = 0 ];then
+  iptables -w 3 -t mangle -D OUTPUT -j "$CHAIN" 2>/dev/null || true
+  iptables -w 3 -t mangle -F "$CHAIN" 2>/dev/null || true
+  iptables -w 3 -t mangle -X "$CHAIN" 2>/dev/null || true
+  ip6tables -w 3 -t mangle -D OUTPUT -j "$CHAIN" 2>/dev/null || true
+  ip6tables -w 3 -t mangle -F "$CHAIN" 2>/dev/null || true
+  ip6tables -w 3 -t mangle -X "$CHAIN" 2>/dev/null || true
+  ip rule del priority "$PRIORITY" fwmark "$MARK" table "$TABLE" 2>/dev/null || true
+  ip -6 rule del priority 1001 not uidrange "$APP_UID-$APP_UID" table "$TABLE" 2>/dev/null || true
+  ip -6 rule del priority "$PRIORITY" fwmark "$MARK" table "$TABLE" 2>/dev/null || true
+  ip route del default dev "$TUN" table "$TABLE" 2>/dev/null || true
+  ip -6 route del default dev "$TUN" table "$TABLE" 2>/dev/null || true
+  rm -f "$LOCK/pid" "$LOCK/helper";rmdir "$LOCK" 2>/dev/null || true
+ fi
+fi
 mkdir -m 700 "$LOCK" 2>/dev/null || { echo 'ERROR root-session-busy'; exit 1; }
 echo $$ > "$LOCK/pid"
 cleanup() {

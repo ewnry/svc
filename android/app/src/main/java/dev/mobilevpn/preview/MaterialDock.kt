@@ -29,7 +29,8 @@ import kotlin.math.*
 private data class DockGeometry(val left:Float,val widths:List<Float>,val centers:List<Float>,val labels:List<Float>,val emphasis:List<Float>){val width get()=widths.sum()}
 
 @Composable fun SvcMaterialDock(tab:Int,onSelect:(Int)->Unit){
-    val names=listOf("Подключение","Серверы","Настройки")
+    val sdp=LocalVpnRemote.current?.storeProduct()=="SDP"
+    val names=listOf("Подключение",if(sdp)"Стратегии"else"Серверы","Настройки")
     val glyphs=listOf(Icons.Outlined.PowerSettingsNew,Icons.Outlined.Dns,Icons.Outlined.Settings)
     val density=LocalDensity.current
     val measurer=rememberTextMeasurer();val type=MaterialTheme.typography.labelLarge
