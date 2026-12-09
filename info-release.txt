@@ -1,19 +1,19 @@
 {
-  "versionCode": 18,
-  "versionName": "0.6.6",
+  "versionCode": 19,
+  "versionName": "0.7.0",
   "changelog": [
-    "Отдельный релизный ключ с подтверждённой цепочкой смены подписи.",
-    "Переход с прежних версий через промежуточное обновление без удаления приложения.",
-    "Автообновление проверяет смену ключа по истории подписи Android. Произвольные чужие подписи не принимаются.",
-    "Сохранены исправление кнопки загрузки, меню Glassy и редактор JSON."
+    "Режим SDP: стратегии ByeDPI и NetFix, zapret2 при подтверждённом root-доступе.",
+    "TG WS: локальный прокси Telegram без Android VPN, ссылка для подключения.",
+    "Проверка выбранных сервисов, результаты по сайтам, папки и избранное стратегий.",
+    "Обновлённые экраны Material и Glassy, иконки и исправления списка серверов."
   ],
   "changelogEn": [
-    "Dedicated release key with an authenticated signing-key rotation lineage.",
-    "Existing versions migrate through a bridge update without uninstalling the app.",
-    "The updater checks Android signing history for key rotation and rejects unrelated signatures.",
-    "Includes the download button fix, Glassy menus and JSON editor."
+    "SDP mode: ByeDPI and NetFix strategies, zapret2 with confirmed root access.",
+    "TG WS: a local Telegram proxy without Android VPN, with a connection link.",
+    "Selected-service checks, per-site results, strategy folders and favorites.",
+    "Updated Material and Glassy screens, icons and server list fixes."
   ],
-  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.6.6/SVC-0.6.6-release.apk",
-  "sha256": "f07c1e2ccc27072c768186aab8fb8950ca9261667ab9a496f6f9b4a7d9259288",
-  "size": 30909069
+  "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.7.0/SVC-0.7.0-release.apk",
+  "sha256": "7b8a2a2e3079406720a6eeb6b91f792914ffa8a946caf8ef3e91c3c5f5f9f711",
+  "size": 38252487
 }
