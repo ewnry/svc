@@ -71,7 +71,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
 @Composable fun GGroup(title:String?=null,footer:String?=null,content:@Composable ColumnScope.()->Unit){
     Column(Modifier.fillMaxWidth()){
         if(title!=null)GText(title,Modifier.padding(start=16.dp,top=20.dp,bottom=7.dp),size=13,secondary=true)
-        Column(Modifier.fillMaxWidth().glassClip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp),refract=false),content=content)
+        Column(Modifier.fillMaxWidth().glassClip(RoundedCornerShape(22.dp)).rpcChrome(RoundedCornerShape(22.dp),refract=true),content=content)
         if(footer!=null)GText(footer,Modifier.padding(start=16.dp,end=16.dp,top=7.dp),size=13,secondary=true,maxLines=3)
     }
 }
@@ -139,7 +139,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
             Box(Modifier.size(80.dp,48.dp).align(Alignment.Center).layerBackdrop(source),contentAlignment=Alignment.Center){Box(Modifier.size(64.dp,28.dp).background(lerp(off,on,progress),CircleShape))}
             val deformation=(speed/2500f).coerceIn(-.15f,.15f)*grip
             val optical=if(!look.reduceTransparency)Modifier.drawBackdrop(
-                backdrop=toggleBackdrop,shape={CircleShape},effects={blur(8.dp.toPx()*(1f-grip));if(look.edgeRefraction)lens(5.dp.toPx()*grip,10.dp.toPx()*grip,chromaticAberration=true)},
+                backdrop=toggleBackdrop,shape={CircleShape},effects={blur(8.dp.toPx()*(1f-grip));if(look.edgeRefraction)svcLiquidLens(5.dp.toPx()*grip,10.dp.toPx()*grip,chromaticAberration=true,material=GlassMaterials.get(look.liquidStyle),optimization=look.optimization)},
                 highlight={Highlight.Ambient.copy(width=.33.dp,blurRadius=.17.dp,alpha=grip)},shadow={Shadow(radius=4.dp,color=Color.Black.copy(alpha=.08f))},innerShadow={InnerShadow(radius=4.dp*grip,alpha=grip)},
                 layerBlock={scaleX=1f+.5f*grip+abs(deformation);scaleY=1f+.5f*grip-abs(deformation)*.4f},onDrawSurface={drawRect(Color.White.copy(alpha=(1f-grip).coerceIn(0f,1f)))})
             else Modifier.graphicsLayer{val scale=if(look.reduceMotion)1f else 1f+.5f*grip;scaleX=scale;scaleY=scale}.shadow(1.5.dp,CircleShape).background(Color.White,CircleShape)
@@ -171,7 +171,7 @@ val GlassFont=FontFamily(interFont(400),interFont(500),interFont(600),interFont(
             Row(Modifier.fillMaxSize().layerBackdrop(source).rpcChrome(RoundedCornerShape(11.dp)).padding(horizontal=2.dp),verticalAlignment=Alignment.CenterVertically){options.forEachIndexed{i,label->
                 Box(Modifier.weight(1f).fillMaxHeight().semantics{role=Role.Tab;this.selected=i==selected;onClick{chosen(i);true}},contentAlignment=Alignment.Center){GText(label,size=13,weight=if(i==selected)FontWeight.SemiBold else FontWeight.Medium)}
             }}
-            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.14f),contour)else Modifier.drawBackdrop(source,{contour},effects={if(look.edgeRefraction&&grip>.001f)lens(5.dp.toPx()*grip,look.refraction.dp.toPx()*.6f*grip,chromaticAberration=true)},highlight={Highlight.Default.copy(width=.7.dp,blurRadius=1.dp,alpha=.25f+.6f*grip)},innerShadow={InnerShadow(radius=3.dp,alpha=.3f*grip)},shadow={Shadow(radius=5.dp,alpha=.5f*grip)},layerBlock={scaleX=1f+.03f*grip;scaleY=1f+.22f*grip},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=.12f*(1f-.5f*grip)))})
+            val optical=if(look.reduceTransparency)Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha=.14f),contour)else Modifier.drawBackdrop(source,{contour},effects={if(look.edgeRefraction&&grip>.001f)svcLiquidLens(5.dp.toPx()*grip,look.refraction.dp.toPx()*.6f*grip,chromaticAberration=true,material=GlassMaterials.get(look.liquidStyle),optimization=look.optimization)},highlight={Highlight.Default.copy(width=.7.dp,blurRadius=1.dp,alpha=.25f+.6f*grip)},innerShadow={InnerShadow(radius=3.dp,alpha=.3f*grip)},shadow={Shadow(radius=5.dp,alpha=.5f*grip)},layerBlock={scaleX=1f+.03f*grip;scaleY=1f+.22f*grip},onDrawSurface={drawRect((if(look.dark)Color.White else Color.Black).copy(alpha=.12f*(1f-.5f*grip)))})
             Box(Modifier.offset{IntOffset((2.dp+segment*value).roundToPx(),2.dp.roundToPx())}.width(segment).height(30.dp).then(optical).clearAndSetSemantics{})
         }
     }

@@ -1,0 +1,5 @@
+Android shader adapted from @ybouane/liquidglass by ybouane.
+Repository: https://github.com/ybouane/liquidglass
+Commit: 59af227103795f06421a96e2c7d3dceb081decd2
+Upstream declares MIT in package.json.
+Adaptation: Compose Backdrop/AGSL, analytic bevel normals, shared blur, edge-only dispersion and retained shader instances.

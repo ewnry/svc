@@ -23,21 +23,25 @@ import com.kyant.backdrop.effects.*
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-data class RpcLook(val glassy:Boolean=false,val dark:Boolean=false,val reduceTransparency:Boolean=false,val reduceMotion:Boolean=false,val customAccent:Boolean=false,val liquidStyle:String="blur",val blur:Float=20f,val tint:Float=.32f,val refraction:Float=16f,val roundness:Float=1f,val edgeRefraction:Boolean=true)
+data class RpcLook(val glassy:Boolean=false,val dark:Boolean=false,val reduceTransparency:Boolean=false,val reduceMotion:Boolean=false,val customAccent:Boolean=false,val liquidStyle:String="blur",val blur:Float=20f,val tint:Float=.32f,val refraction:Float=16f,val roundness:Float=1f,val edgeRefraction:Boolean=true,val optimization:Int=0,val bevel:Float=18f)
 val LocalRpcLook=staticCompositionLocalOf{RpcLook()}
 val LocalBackdrop=LocalSource
 val LocalVpnRemote=staticCompositionLocalOf<Remote?>{null}
 val LocalGError=staticCompositionLocalOf<(String)->Unit>{{}}
 
 class Remote(val store:UiStore){
+ val bevelWidth=MutableStateFlow(store.floatPreference("glassBevel",GlassMaterials.get(store.liquid).bevel))
+ fun setBevelWidth(value:Float,persist:Boolean=true){val v=value.coerceIn(1f,100f);bevelWidth.value=v;if(persist)store.number("glassBevel",v)}
+ val optimization=MutableStateFlow(store.preference("glassOptimization","0").toIntOrNull()?.coerceIn(0,3)?:0)
+ fun setOptimization(level:Int){val v=level.coerceIn(0,3);store.text("glassOptimization",v.toString());optimization.value=v}
  val edgeRefraction=MutableStateFlow(store.preference("edgeRefraction","true").toBoolean())
  fun setEdgeRefraction(value:Boolean){store.text("edgeRefraction",value.toString());edgeRefraction.value=value}
  val roundness=MutableStateFlow(store.floatPreference("glassRoundness",1f).takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f)
  fun storeProduct()=store.product
  fun setRoundness(value:Float,persist:Boolean=true){val valid=value.takeIf{it.isFinite()}?.coerceIn(.28f,1f)?:1f;roundness.value=valid;if(persist)store.number("glassRoundness",valid)}
- val design=MutableStateFlow(store.design);val theme=MutableStateFlow(store.theme);val liquidStyle=MutableStateFlow(store.liquid.lowercase());val liquidBlur=MutableStateFlow(store.blur);val liquidTint=MutableStateFlow(.32f);val liquidRefraction=MutableStateFlow(store.refraction);val reduceTransparency=MutableStateFlow(false);val reduceMotion=MutableStateFlow(store.reduceMotion);val accent=MutableStateFlow(store.accent)
+ val design=MutableStateFlow(store.design);val theme=MutableStateFlow(store.theme);val liquidStyle=MutableStateFlow(store.liquid.lowercase());val liquidBlur=MutableStateFlow(store.blur);val liquidTint=MutableStateFlow(store.floatPreference("tint",GlassMaterials.get(store.liquid).tint));val liquidRefraction=MutableStateFlow(store.refraction);val reduceTransparency=MutableStateFlow(store.preference("transparency","false").toBoolean());val reduceMotion=MutableStateFlow(store.reduceMotion);val accent=MutableStateFlow(store.accent)
  val wallpaper=MutableStateFlow(store.preference("wallpaper","sky"));val wallpaperBlur=MutableStateFlow(store.floatPreference("wallpaperBlur",0f));val wallpaperDim=MutableStateFlow(store.floatPreference("wallpaperDim",.16f))
- init{liquidTint.value=store.floatPreference("tint",.32f);reduceTransparency.value=store.preference("transparency","false").toBoolean()}
+ init{liquidTint.value=store.floatPreference("tint",GlassMaterials.get(store.liquid).tint);reduceTransparency.value=store.preference("transparency","false").toBoolean()}
  fun setWallpaper(v:String){store.text("wallpaper",v);wallpaper.value=v}
  fun setWallpaperBlur(v:Float,persist:Boolean=true){store.number("wallpaperBlur",v);wallpaperBlur.value=v}
  fun setWallpaperDim(v:Float,persist:Boolean=true){store.number("wallpaperDim",v);wallpaperDim.value=v}
@@ -45,7 +49,7 @@ class Remote(val store:UiStore){
  fun sync(){design.value=store.design;theme.value=store.theme;liquidStyle.value=store.liquid.lowercase();liquidBlur.value=store.blur;liquidRefraction.value=store.refraction;reduceMotion.value=store.reduceMotion;accent.value=store.accent}
  fun setDesign(v:String){store.text("design",v);design.value=v}
  fun setTheme(v:String){store.text("theme",v);theme.value=v}
- fun setLiquidPreset(v:String){store.text("liquid",v.replaceFirstChar{it.uppercase()});liquidStyle.value=v;val values=when(v){"clear"->Triple(3f,.14f,22f);"frosted"->Triple(30f,.58f,4f);else->Triple(20f,.32f,16f)};setLiquidBlur(values.first);setLiquidTint(values.second);setLiquidRefraction(values.third)}
+ fun setLiquidPreset(v:String){val p=GlassMaterials.get(v);store.text("liquid",p.id.replaceFirstChar{it.uppercase()});liquidStyle.value=p.id;setLiquidBlur(p.blur);setLiquidTint(p.tint);setLiquidRefraction(p.refraction);setBevelWidth(p.bevel)}
  fun setLiquidBlur(v:Float,persist:Boolean=true){store.number("blur",v);liquidBlur.value=v}
  fun setLiquidTint(v:Float,persist:Boolean=true){store.number("tint",v);liquidTint.value=v}
  fun setLiquidRefraction(v:Float,persist:Boolean=true){store.number("refraction",v);liquidRefraction.value=v}
@@ -58,32 +62,47 @@ class Remote(val store:UiStore){
  val look=LocalLook.current;val source=LocalSource.current!!
  val wallpaper by remote.wallpaper.collectAsState();val wallpaperBlur by remote.wallpaperBlur.collectAsState();val wallpaperDim by remote.wallpaperDim.collectAsState();val loaded by WallpaperRenderGeneration.value.collectAsState()
  val cache=rememberGlassRenderCache(source,store.blur,listOf(wallpaper,wallpaperBlur,wallpaperDim,look.dark,loaded),look.glass);val modal=remember{RpcModalState()};val overlay=remember{RpcOverlay()}
- val nativeLook=RpcLook(look.glass,look.dark,remote.reduceTransparency.collectAsState().value,look.reduced,store.accent!="system",look.material.lowercase(),look.blur,remote.liquidTint.collectAsState().value,look.refraction,remote.roundness.collectAsState().value,remote.edgeRefraction.collectAsState().value)
- CompositionLocalProvider(LocalRpcLook provides nativeLook,LocalGlassRenderCache provides cache,LocalRpcModal provides modal,LocalRpcOverlay provides overlay,LocalVpnRemote provides remote){Box(Modifier.fillMaxSize()){content();GlassMenuHost(overlay);RpcModalHost(modal)}}
+ val nativeLook=RpcLook(look.glass,look.dark,remote.reduceTransparency.collectAsState().value,look.reduced,store.accent!="system",look.material.lowercase(),look.blur,remote.liquidTint.collectAsState().value,look.refraction,remote.roundness.collectAsState().value,remote.edgeRefraction.collectAsState().value,remote.optimization.collectAsState().value,remote.bevelWidth.collectAsState().value)
+ val scene=rememberLayerBackdrop()
+ CompositionLocalProvider(LocalRpcLook provides nativeLook,LocalGlassRenderCache provides cache,LocalRpcModal provides modal,LocalRpcOverlay provides overlay,LocalModalBackdrop provides scene,LocalVpnRemote provides remote){
+  Box(Modifier.fillMaxSize()){
+   Box(Modifier.fillMaxSize().then(if(modal.open||overlay.open)Modifier.layerBackdrop(scene)else Modifier)){content()}
+   CompositionLocalProvider(LocalSource provides scene,LocalGlassRenderCache provides null){GlassMenuHost(overlay);RpcModalHost(modal)}
+  }
+ }
 }
 
 @Composable fun Modifier.rpcBackdropSource(enabled:Boolean=true):Modifier{
  val source=LocalBackdrop.current;val cache=LocalGlassRenderCache.current;return if(enabled&&LocalRpcLook.current.glassy&&source!=null){if(cache!=null&&source===cache.original)this.layerBackdrop(cache.filtered).layerBackdrop(source)else this.layerBackdrop(source)}else this
 }
 
-@Composable fun Modifier.rpcChrome(shape:Shape,clear:Boolean=false,refract:Boolean=true):Modifier{
+@Composable fun Modifier.rpcChrome(shape:Shape,clear:Boolean=false,refract:Boolean=true,backdrop:com.kyant.backdrop.Backdrop?=null):Modifier{
  val outline=glassShape(shape)
 
- val look=LocalRpcLook.current;val colors=MaterialTheme.colorScheme;val source=LocalBackdrop.current
+ val look=LocalRpcLook.current;val colors=MaterialTheme.colorScheme;val source=backdrop?:LocalBackdrop.current
  if(!look.glassy||look.reduceTransparency||source==null)return background(colors.surfaceContainerHigh,outline)
  val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  if(!refract||!look.edgeRefraction){
   val surface=remember(look,colors,source,outline,cache){Modifier.drawPlainBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())}},onDrawSurface={drawRect((if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint))}).border(.5.dp,colors.onSurface.copy(alpha=.12f),outline)}
   return then(surface)
  }
- val chrome=remember(look,colors,source,outline,cache,refract){val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint);Modifier.drawBackdrop(cache?.filtered?:source,{outline},effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(refract&&Build.VERSION.SDK_INT>=33)lens((6f+look.refraction*.5f).coerceIn(6f,20f).dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=false)},shadow={Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))},onDrawSurface={drawRect(tint)})}
+ val opticalSource=remember(source,cache,outline,look.optimization){if(cache!=null&&look.optimization==0)GlassOptics(cache.filtered,source,outline)else cache?.filtered?:source}
+ val chrome=remember(look,colors,source,outline,cache,refract,opticalSource){
+  val tint=(if(look.dark)Color(0xFF24242A)else Color.White).copy(alpha=look.tint)
+  Modifier.drawBackdrop(opticalSource,{outline},resolutionScale=when(look.optimization){2->.75f;3->.5f;else->1f},
+   effects={if(cache==null){vibrancy();blur(look.blur.dp.toPx())};if(refract&&Build.VERSION.SDK_INT>=33)svcLiquidLens(look.bevel.dp.toPx(),look.refraction.dp.toPx(),depthEffect=true,chromaticAberration=true,material=GlassMaterials.get(look.liquidStyle),optimization=look.optimization)},
+   highlight=if(look.optimization>0)null else ({com.kyant.backdrop.highlight.Highlight.Default.copy(width=.65.dp,alpha=if(look.dark).36f else .55f)}),
+   shadow=if(look.optimization>=2)null else ({Shadow(radius=10.dp,color=Color.Black.copy(alpha=if(look.dark).16f else .08f))}),
+   onDrawSurface={drawRect(tint)})
+ }
+
  return then(chrome)
 }
 
 
 
 @Composable fun GPage(title:String,content:LazyListScope.()->Unit){
- Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){LazyColumn(Modifier.widthIn(max=760.dp).fillMaxHeight(),contentPadding=PaddingValues(start=20.dp,end=20.dp,bottom=24.dp)){item{GText(title,Modifier.padding(top=8.dp,bottom=14.dp),size=34,weight=FontWeight.Bold)};content()}}
+ Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){LazyColumn(Modifier.widthIn(max=760.dp).fillMaxHeight(),contentPadding=PaddingValues(start=20.dp,end=20.dp,bottom=24.dp+LocalFloatingDockInset.current)){item{GText(title,Modifier.padding(top=8.dp,bottom=14.dp),size=34,weight=FontWeight.Bold)};content()}}
 }
 
 @Composable fun GlassSettings(remote:Remote,page:String,onPage:(String)->Unit){
@@ -94,7 +113,7 @@ class Remote(val store:UiStore){
   item{GGroup("ПРАВИЛА"){GRow("Исключения и блокировка",icon=Icons.Outlined.Block,onClick={onPage("rules")});GSeparator(50.dp);GRow("Локальная сеть",trailing={GSwitch(s.localNetwork,{s.toggle("lan",it)})})}}
   item{Spacer(Modifier.height(20.dp));GGroup{ExpertModeToggle(s);if(s.expert){GSeparator(16.dp);GRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={onPage("advanced")})}}}
   item{GGroup("ПОДПИСКИ"){GRow("Спуфер",icon=Icons.Outlined.PhoneAndroid,onClick={onPage("spoofer")});GSeparator(50.dp);GRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={onPage("probe")})}}
-  item{GGroup("ИНТЕРФЕЙС"){GRow("Язык",icon=Icons.Outlined.Language,onClick={onPage("language")});GSeparator(50.dp);GRow("Меньше движения",trailing={GSwitch(s.reduceMotion,{s.toggle("motion",it)})})}}
+  item{GGroup("ИНТЕРФЕЙС"){GRow("Язык",icon=Icons.Outlined.Language,onClick={onPage("language")})}}
   item{GGroup("ПРИЛОЖЕНИЕ"){GRow("Обновления",icon=Icons.Outlined.Refresh,onClick={onPage("updates")});GSeparator(50.dp);GRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={onPage("controls")});GSeparator(50.dp);GRow("Диагностика",icon=Icons.Outlined.Tune,onClick={onPage("diagnostics")});GSeparator(50.dp);GRow("О приложении",icon=Icons.Outlined.Description,onClick={onPage("about")})}}
 
  }

@@ -44,7 +44,7 @@ import androidx.compose.material.icons.outlined.*
   }
   "advanced/connection"->{Panel{value("expertMtu","MTU","1500");Sep();flag("expertCheckOnConnect","Проверять интернет при подключении",true)}}
   "advanced/dns"->{
-   Panel{SettingRow("DNS остальных режимов",value=store.dns,onClick={open("dns")});Sep();value("expertDnsQuery","Тип адресов","UseIP");Sep();flag("expertDnsCache","Кэш DNS",true);Sep();flag("expertDnsFallback","Запасные DNS",true)}
+   Panel{SettingRow("DNS остальных режимов",value=DnsProfiles.label(store),onClick={open("dns")});Sep();value("expertDnsQuery","Тип адресов","UseIP");Sep();flag("expertDnsCache","Кэш DNS",true);Sep();flag("expertDnsFallback","Запасные DNS",true)}
    GroupCaption("DNS ПРОФИЛЯ ОБХОДА РФ")
    Panel{listOf("remoteDns" to "Через VPN","localDns" to "Напрямую").forEachIndexed{i,(key,label)->if(i>0)Sep();SettingRow(label,value=store.preference("route:${currentPreset.id}:$key",currentPreset.data.getString(key)),onClick={input=store.preference("route:${currentPreset.id}:$key",currentPreset.data.getString(key));picker=key})}}
   }

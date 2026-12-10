@@ -42,7 +42,11 @@ internal class RootTunnel(private val context:Context,private val port:Int,priva
      log-level: error
      connect-timeout: 10000
   """.trimIndent()+"\n")}
-  val command=listOf("/system/bin/sh",script.absolutePath,bin.absolutePath,cfg.absolutePath,context.applicationInfo.uid.toString(),Process.myPid().toString()).joinToString(" ",transform=::quote)
+  val split=UiStore(context,false)
+  val uids=if(split.product=="SVC"&&split.splitApps!="all")SplitTunnel.rootUids(split)else emptyList()
+  require(split.product!="SVC"||split.splitApps!="include"||uids.isNotEmpty()){"Выберите хотя бы одно приложение для VPN"}
+  val splitMode=if(split.product=="SVC")split.splitApps else "all"
+  val command=listOf("/system/bin/sh",script.absolutePath,bin.absolutePath,cfg.absolutePath,context.applicationInfo.uid.toString(),Process.myPid().toString(),splitMode,uids.joinToString(",").ifBlank{"-"}).joinToString(" ",transform=::quote)
   val process=listOf("su","/system/bin/su","/system/xbin/su","/sbin/su","/debug_ramdisk/su","/su/bin/su").firstNotNullOfOrNull{path->
    try{ProcessBuilder(path,"-c",command).redirectErrorStream(true).start()}catch(_:java.io.IOException){null}
   }?:error("Требуется root-доступ. Разрешите SVC в менеджере root.")

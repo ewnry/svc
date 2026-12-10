@@ -1,7 +1,9 @@
 #!/system/bin/sh
 # Private SVC session: only our chains, rule and routing table are changed.
 set -e
-BIN="$1"; CFG="$2"; APP_UID="$3"; APP_PID="$4"
+BIN="$1"; CFG="$2"; APP_UID="$3"; APP_PID="$4"; SPLIT="${5:-all}"; UIDS="${6:--}"
+case "$SPLIT" in all|include|exclude) ;; *) exit 1 ;; esac
+case "$UIDS" in *[!0-9,-]*) exit 1 ;; esac
 TUN=svcroot0; TABLE=51888; PRIORITY=1000; MARK=0x20000000/0x20000000
 CHAIN="SVC_ROOT_$APP_UID"
 LOCK="/data/local/tmp/svc-root-$APP_UID.lock"
@@ -74,6 +76,12 @@ ip rule add priority "$PRIORITY" fwmark "$MARK" table "$TABLE"
 ip -6 rule add priority "$PRIORITY" fwmark "$MARK" table "$TABLE"
 for IPT in iptables ip6tables; do
  "$IPT" -w 3 -t mangle -A "$CHAIN" -m owner --uid-owner "$APP_UID" -j RETURN
+ if [ "$SPLIT" = exclude ];then
+  for uid in $(echo "$UIDS" | tr ',' ' ');do [ "$uid" = - ] || "$IPT" -w 3 -t mangle -A "$CHAIN" -m owner --uid-owner "$uid" -j RETURN;done
+ elif [ "$SPLIT" = include ];then
+  for uid in $(echo "$UIDS" | tr ',' ' ');do [ "$uid" = - ] || "$IPT" -w 3 -t mangle -A "$CHAIN" -m owner --uid-owner "$uid" -j MARK --set-xmark "$MARK";done
+  "$IPT" -w 3 -t mangle -A "$CHAIN" -m mark ! --mark "$MARK" -j RETURN
+ fi
  # DNS must reach SVC even when Android uses a LAN resolver.
  "$IPT" -w 3 -t mangle -A "$CHAIN" -p udp --dport 53 -j MARK --set-xmark "$MARK"
  "$IPT" -w 3 -t mangle -A "$CHAIN" -p tcp --dport 53 -j MARK --set-xmark "$MARK"
@@ -92,7 +100,7 @@ echo READY
 while IFS= read -r COMMAND; do
  case "$COMMAND" in
   ACTIVATE)
-   ip -6 rule add priority 1001 not uidrange "$APP_UID-$APP_UID" table "$TABLE"
+   [ "$SPLIT" != all ] || ip -6 rule add priority 1001 not uidrange "$APP_UID-$APP_UID" table "$TABLE"
    iptables -w 3 -t mangle -I OUTPUT 1 -j "$CHAIN"
    ip6tables -w 3 -t mangle -I OUTPUT 1 -j "$CHAIN"
    echo ACTIVE

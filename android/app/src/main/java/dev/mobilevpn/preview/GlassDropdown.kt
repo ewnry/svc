@@ -48,7 +48,7 @@ val LocalRpcOverlay=staticCompositionLocalOf<RpcOverlay?>{null}
 @Composable fun RpcGlassMenu(expanded:Boolean,onDismissRequest:()->Unit,content:@Composable ColumnScope.()->Unit){
     val host=LocalRpcOverlay.current?:return;val key=remember{Any()};val coordinates=remember{arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1)}
     val currentContent by rememberUpdatedState(content);val dismiss by rememberUpdatedState(onDismissRequest)
-    val backdrop=LocalBackdrop.current;val renderCache=LocalGlassRenderCache.current?.takeIf{it.original===backdrop}
+    val backdrop=LocalModalBackdrop.current?:LocalBackdrop.current;val renderCache=LocalGlassRenderCache.current?.takeIf{it.original===backdrop}
     Box(Modifier.size(0.dp).onGloballyPositioned{coordinates[0]=it.parentLayoutCoordinates})
     val configuration=LocalConfiguration.current
     LaunchedEffect(expanded,configuration.screenWidthDp,configuration.screenHeightDp){withFrameNanos{};val anchor=coordinates[0]?.takeIf{it.isAttached}?.boundsInRoot();if(expanded&&anchor!=null){host.menu=GlassMenu(key,anchor,backdrop,renderCache,{dismiss()},{currentContent()});host.open=true}else if(host.menu?.key===key)host.open=false}

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 @Composable fun GlassAppearance(remote:Remote,page:String,onPage:(String)->Unit){
     val design by remote.design.collectAsState();val theme by remote.theme.collectAsState();val preset by remote.liquidStyle.collectAsState()
     val blur by remote.liquidBlur.collectAsState();val tint by remote.liquidTint.collectAsState();val refraction by remote.liquidRefraction.collectAsState()
+    val bevel by remote.bevelWidth.collectAsState()
     val transparency by remote.reduceTransparency.collectAsState();val motion by remote.reduceMotion.collectAsState()
     when(page){
         "Дизайн"->GPage("Дизайн приложения"){
@@ -39,23 +40,23 @@ import androidx.compose.ui.unit.dp
             item{Spacer(Modifier.height(28.dp));GGroup(footer="Системная тема следует настройкам Android."){GRow("Как в системе",icon=Icons.Outlined.Settings,onClick={remote.setTheme("system")},trailing={if(theme=="system")GSymbol(Icons.Outlined.Check,null,tint=MaterialTheme.colorScheme.primary)})}}
         }
         "Скругление"->GlassCornerSettings(remote)
-        "Преломление"->GPage("Преломление краёв"){
-            item{GGroup{GRow("Преломление краёв",trailing={GSwitch(remote.edgeRefraction.collectAsState().value,remote::setEdgeRefraction)})}}
-            item{if(remote.edgeRefraction.collectAsState().value)GGroup{Column(Modifier.padding(16.dp)){GText("Сила эффекта");GSlider(refraction/30f,{remote.setLiquidRefraction(it*30f,false)},{remote.setLiquidRefraction(remote.liquidRefraction.value)})}}}
-        }
-        "Материал"->GPage("Материал"){
-            items(3){i->
-                val values=listOf(Triple("clear","Прозрачный Liquid","Минимум размытия"),Triple("blur","Blur Liquid","Мягкое преломление"),Triple("frosted","Frosted Glass","Плотная матовая поверхность"))
-                val(id,label,subtitle)=values[i]
-                MaterialPreview(remote,id,label,subtitle,preset==id){remote.setLiquidPreset(id)}
-            }
+        "Преломление","Материал"->GPage("Материал"){
+            item{GGroup("ЭФФЕКТЫ"){
+                GRow("Преломление краёв",trailing={GSwitch(remote.edgeRefraction.collectAsState().value,remote::setEdgeRefraction)})
+                GSeparator()
+                val level by remote.optimization.collectAsState()
+                GChoice("Оптимизация",listOf("Выключена","Лёгкая","Средняя","Мощная")[level],listOf("0" to "Выключена","1" to "Лёгкая","2" to "Средняя","3" to "Мощная"),level.toString(),onChoose={remote.setOptimization(it.toInt())})
+            }}
+            item{val level by remote.optimization.collectAsState();GText(when(level){1->"Без отражений и цветных краёв";2->"Облегчённая оптика до 30 кадров/с";3->"Простая линза до 20 кадров/с";else->"Все оптические эффекты"},Modifier.padding(horizontal=16.dp),size=13,secondary=true)}
             item{GGroup("ТОЧНАЯ НАСТРОЙКА"){Column(Modifier.padding(horizontal=16.dp,vertical=14.dp)){
-                Row{GText("Размытие",Modifier.weight(1f));GText(blur.toInt().toString(),size=15,secondary=true)}
-                GSlider(blur/40f,{remote.setLiquidBlur(it*40f,false)},{remote.setLiquidBlur(remote.liquidBlur.value)})
+                Row{GText("Размытие",Modifier.weight(1f));GText("${(GlassMaterials.blurProgress(blur)*100).toInt()} %",size=15,secondary=true)}
+                GSlider(GlassMaterials.blurProgress(blur),{remote.setLiquidBlur(GlassMaterials.blurFromProgress(it),false)},{remote.setLiquidBlur(remote.liquidBlur.value)})
                 Row{GText("Плотность",Modifier.weight(1f));GText("${(tint*100).toInt()} %",size=15,secondary=true)}
-                GSlider((tint-.08f)/.72f,{remote.setLiquidTint(.08f+it*.72f,false)},{remote.setLiquidTint(remote.liquidTint.value)})
-
+                GSlider(tint/.65f,{remote.setLiquidTint(it*.65f,false)},{remote.setLiquidTint(remote.liquidTint.value)})
+                if(remote.edgeRefraction.collectAsState().value){GText("Преломление");GSlider(refraction/30f,{remote.setLiquidRefraction(it*30f,false)},{remote.setLiquidRefraction(remote.liquidRefraction.value)});Row{GText("Ширина края",Modifier.weight(1f));GText(bevel.toInt().toString(),size=15,secondary=true)};GSlider((bevel-1f)/99f,{remote.setBevelWidth(1f+it*99f,false)},{remote.setBevelWidth(remote.bevelWidth.value)})}
             }}}
+            item{GText("Готовые материалы",Modifier.padding(start=16.dp),size=15,weight=FontWeight.Medium)}
+            items(GlassMaterials.all.size){i->val m=GlassMaterials.all[i];MaterialPreview(remote,m.id,m.title,m.detail,preset==m.id){remote.setLiquidPreset(m.id)}}
         }
         else->GPage("Оформление"){
             item{GGroup{
@@ -64,11 +65,10 @@ import androidx.compose.ui.unit.dp
             }}
             item{GGroup("ПЕРСОНАЛИЗАЦИЯ"){
                 GRow("Главный экран",icon=Icons.Outlined.Home,onClick={onPage("Главный экран")});GSeparator(50.dp)
-                GRow("Преломление краёв",icon=Icons.Outlined.Tune,onClick={onPage("Преломление")});GSeparator(50.dp)
                 GRow("Скругление",icon=Icons.Outlined.Tune,onClick={onPage("Скругление")});GSeparator(50.dp)
                 GRow("Акцентный цвет",icon=Icons.Outlined.Palette,onClick={onPage("Акцент")});GSeparator(50.dp)
                 GRow("Обои",icon=Icons.Outlined.Wallpaper,onClick={onPage("Обои")});GSeparator(50.dp)
-                GRow("Материал",icon=Icons.Outlined.Palette,value=when(preset){"clear"->"Прозрачный";"frosted"->"Frosted";else->"Blur Liquid"},onClick={onPage("Материал")})
+                GRow("Материал",icon=Icons.Outlined.Palette,value=GlassMaterials.get(preset).title,onClick={onPage("Материал")})
             }}
             item{GGroup("ДОСТУПНОСТЬ"){
                 GRow("Меньше прозрачности",trailing={GSwitch(transparency,remote::setReduceTransparency)});GSeparator()
@@ -103,7 +103,7 @@ import androidx.compose.ui.unit.dp
     MaterialTheme(colorScheme=colors){CompositionLocalProvider(LocalRpcLook provides look,LocalBackdrop provides source){
         Box(Modifier.fillMaxSize().background(colors.background)){
             if(glass){
-                GlassWallpaper(remote,Modifier.rpcBackdropSource())
+                GlassWallpaper(remote,Modifier.rpcBackdropSource(),notifyReady=false)
                 Column(Modifier.fillMaxSize().padding(top=54.dp)){GlassSettings(remote,"",{})}
                 Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.Computer,"",{});Spacer(Modifier.weight(1f));GIconButton(Icons.Outlined.MoreHoriz,"",{})}
                 Box(Modifier.align(Alignment.BottomCenter)){GlassTabBar(4){}}
@@ -120,14 +120,22 @@ import androidx.compose.ui.unit.dp
 
 @Composable private fun MaterialPreview(remote:Remote,id:String,title:String,subtitle:String,selected:Boolean,onSelect:()->Unit){
     val look=LocalRpcLook.current
-    val sample=when(id){"clear"->look.copy(blur=3f,tint=.14f,refraction=22f);"frosted"->look.copy(blur=30f,tint=.58f,refraction=4f);else->look.copy(blur=20f,tint=.32f,refraction=16f)}
+    val m=GlassMaterials.get(id)
+    val sample=look.copy(liquidStyle=m.id,blur=m.blur,tint=m.tint,refraction=m.refraction,bevel=m.bevel)
     val source=rememberLayerBackdrop()
     Column(Modifier.fillMaxWidth().padding(bottom=18.dp)){
         Box(Modifier.fillMaxWidth().height(114.dp).border(if(selected)2.dp else 1.dp,if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha=.1f),RoundedCornerShape(23.dp)).padding(4.dp).clip(RoundedCornerShape(19.dp))){
             CompositionLocalProvider(LocalRpcLook provides sample,LocalBackdrop provides source){
-                GlassWallpaper(remote,Modifier.rpcBackdropSource())
+                Box(Modifier.matchParentSize().rpcBackdropSource()){
+                    GlassWallpaper(remote,notifyReady=false)
+                    Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.SpaceBetween){
+                        GText("SVC",size=28,weight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.65f))
+                        GText("VPN  ·  SVC  ·  VPN",size=20,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.4f))
+                        GText("Simple VPN Client",size=15,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.6f))
+                    }
+                }
                 Row(Modifier.align(Alignment.Center).padding(horizontal=16.dp).fillMaxWidth().rpcChrome(RoundedCornerShape(24.dp)).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
-                    GSymbol(Icons.Outlined.VolumeUp,null,tint=MaterialTheme.colorScheme.primary);Spacer(Modifier.width(12.dp));GText("Звук",Modifier.weight(1f),weight=FontWeight.Medium);GSwitch(true,{},enabled=false)
+                    GSymbol(Icons.Outlined.Public,null,tint=MaterialTheme.colorScheme.primary);Spacer(Modifier.width(12.dp));GText("Подключено",Modifier.weight(1f),weight=FontWeight.Medium);GSwitch(true,{},enabled=false)
                 }
             }
             Box(Modifier.matchParentSize().clickable(onClick=onSelect))

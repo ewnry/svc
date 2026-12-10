@@ -89,7 +89,7 @@ import kotlinx.coroutines.launch
    }
    if(checking!=null||done>0)Txt("Проверено $done из $total",Modifier.padding(bottom=6.dp),size=11,secondary=true)
   }
-  key(query,collections.origin,collections.collection,collections.sort){LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp)){
+  key(query,collections.origin,collections.collection,collections.sort){LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
    if(list.isEmpty())item{Txt("Ничего не найдено",Modifier.padding(vertical=24.dp),size=16,secondary=true)}
    items(list,key={it.id}){s->
     val result=results[s.id]
@@ -149,7 +149,7 @@ import kotlinx.coroutines.launch
  if(checkSettings){DpiCheckSettings(store){checkSettings=false};return}
  val scope=rememberCoroutineScope();var verifying by remember{mutableStateOf(false)};var rootError by remember{mutableStateOf(false)};var dns by remember{mutableStateOf(store.preference("dpiDns","https+local://1.1.1.1/dns-query"))}
  LaunchedEffect(Unit){if(store.dpiBackend=="Root"){verifying=true;if(!DpiRootAccess.verify()){store.text("dpiBackend","Обычный");rootError=true};verifying=false}}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp+LocalFloatingDockInset.current),verticalArrangement=Arrangement.spacedBy(16.dp)){
   if(!LocalLook.current.glass)PageHeader("Настройки")
   Panel{SettingRow("Root-режим",trailing={AppSwitch(store.dpiBackend=="Root",{enabled->
    if(verifying)return@AppSwitch

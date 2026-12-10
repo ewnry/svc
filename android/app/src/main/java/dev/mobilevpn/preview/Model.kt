@@ -46,11 +46,15 @@ val demoServers=mutableStateListOf<Server>()
  var selected by mutableStateOf(read("server","nl1"));private set
  var mode by mutableStateOf(read("mode","Авто"));private set
  var backend by mutableStateOf(read("backend","Обычный"));private set
+ var splitApps by mutableStateOf(read("splitApps","all"));private set
+ var splitPackages by mutableStateOf(prefs.getStringSet("splitPackages",emptySet())!!.toSet());private set
+ var killSwitch by mutableStateOf(prefs.getBoolean("killSwitch",false));private set
+ fun setSplitPackage(name:String,selected:Boolean){splitPackages=if(selected)splitPackages+name else splitPackages-name;prefs.edit().putStringSet("splitPackages",splitPackages).apply()}
  var dns by mutableStateOf(read("dns","Автоматически"));private set
  var dnsAddress by mutableStateOf(read("dnsAddress",""));private set
  var liquid by mutableStateOf(read("liquid","Blur"));private set
- var blur by mutableFloatStateOf(prefs.getFloat("blur",20f));private set
- var refraction by mutableFloatStateOf(prefs.getFloat("refraction",16f));private set
+ var blur by mutableFloatStateOf(prefs.getFloat("blur",GlassMaterials.get(read("liquid","blur")).blur));private set
+ var refraction by mutableFloatStateOf(prefs.getFloat("refraction",GlassMaterials.get(read("liquid","blur")).refraction));private set
  var reduceMotion by mutableStateOf(prefs.getBoolean("motion",false));private set
  var localNetwork by mutableStateOf(prefs.getBoolean("lan",true));private set
  var collection by mutableStateOf(read("collection","all"));private set
@@ -87,9 +91,9 @@ val demoServers=mutableStateListOf<Server>()
   if(json!=null&&selected==server.id)text("profileRevision",System.nanoTime().toString())
  }
  fun replaceServers(source:String,servers:List<Server>){demoServers.removeAll{it.source==source};demoServers.addAll(servers.filter{it.id !in prefs.getStringSet("removedServers",emptySet())!!});order=order+servers.map{it.id}.filter{it !in order};if(demoServers.none{it.id==selected}&&servers.isNotEmpty())text("server",servers.first().id)}
- fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"product"->product=value;"dpiBackend"->dpiBackend=value;"dpiStrategy"->dpiStrategy=value;"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
+ fun text(key:String,value:String){if(key.startsWith("home:"))homeRevision++;prefs.edit().putString(key,value).apply();when(key){"splitApps"->splitApps=value;"product"->product=value;"dpiBackend"->dpiBackend=value;"dpiStrategy"->dpiStrategy=value;"design"->design=value;"theme"->theme=value;"accent"->accent=value;"server"->selected=value;"mode"->mode=value;"backend"->backend=value;"dns"->dns=value;"dnsAddress"->dnsAddress=value;"liquid"->liquid=value;"collection"->{collection=value;sort=read("sort:$value","Мой порядок")};"source"->source=value;"sort"->{sort=value;prefs.edit().putString("sort:$collection",value).apply()}}}
  fun number(key:String,value:Float){prefs.edit().putFloat(key,value).apply();when(key){"blur"->blur=value;"refraction"->refraction=value}}
- fun toggle(key:String,value:Boolean){prefs.edit().putBoolean(key,value).apply();when(key){"expert"->expert=value;"motion"->reduceMotion=value;"lan"->localNetwork=value}}
+ fun toggle(key:String,value:Boolean){prefs.edit().putBoolean(key,value).apply();when(key){"killSwitch"->killSwitch=value;"expert"->expert=value;"motion"->reduceMotion=value;"lan"->localNetwork=value}}
  fun favorite(id:String){favorites=if(id in favorites)favorites-id else favorites+id;prefs.edit().putStringSet("favorites",favorites).apply()}
  fun saveFolder(id:String?,name:String,ids:List<String>){val folder=Folder(id?:System.nanoTime().toString(),name.trim(),ids);folders=folders.filterNot{it.id==id}+folder;persistFolders()}
  fun removeFolder(id:String){folders=folders.filterNot{it.id==id};if(collection==id)text("collection","all");persistFolders()}

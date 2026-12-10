@@ -13,6 +13,7 @@ import libv2ray.*
 object VpnStatus{
  val state=MutableStateFlow("disconnected")
  val error=MutableStateFlow("")
+ val blocking=MutableStateFlow(false)
  val started=MutableStateFlow(0L)
  val serverName=MutableStateFlow("")
  val latency=MutableStateFlow<Long?>(null)
@@ -28,8 +29,9 @@ class SvcVpnService:VpnService(){
  private var networkJob:Job?=null
  private var rootWatchJob:Job?=null
  private var reconfigureJob:Job?=null
- private val configurationKeys=setOf("mode","dns","dnsAddress","backend","lan","expert","rfPreset","customRoutingProfiles","rules","dpiStrategy","dpiBackend","dpiDns","profileRevision","routingIpv4","routingIpv6")
+ private val configurationKeys=setOf("splitApps","splitPackages","killSwitch","dnsTransport","mode","dns","dnsAddress","backend","lan","expert","rfPreset","customRoutingProfiles","rules","dpiStrategy","dpiBackend","dpiDns","profileRevision","routingIpv4","routingIpv6")
  private val preferencesListener=android.content.SharedPreferences.OnSharedPreferenceChangeListener{_,key->
+  if(key=="killSwitch"&&VpnStatus.blocking.value&&!getSharedPreferences("ui-preview",0).getBoolean("killSwitch",false)){android.os.Handler(mainLooper).post{shutdown()}}
   if(key!=null&&(key in configurationKeys||key.startsWith("route:")||key.startsWith("expert")||key.startsWith("fragment")||key.startsWith("noise"))&&VpnStatus.state.value in listOf("connecting","connected")&&!stopping){
    reconfigureJob?.cancel()
    reconfigureJob=scope.launch{delay(450);withContext(Dispatchers.Main){if(!stopping&&VpnControl.active()){pendingServer=VpnStatus.serverId.value;shutdown()}}}
@@ -49,6 +51,12 @@ class SvcVpnService:VpnService(){
  private var cleanupDone=false
  private var pendingServer:String?=null
  private fun update(state:String){VpnStatus.state.value=state;VpnControl.refreshTile(this)}
+ private fun createTunnel(settings:UiStore):ParcelFileDescriptor{
+  val builder=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addRoute("0.0.0.0",0).addDnsServer("1.1.1.1")
+  SplitTunnel.apply(builder,settings)
+  if(!Ipv6Policy.blocked(settings))builder.addAddress("fdfe:dcba:9876::1",126).addRoute("::",0)
+  return builder.establish()?:error("Android не разрешил VPN")
+ }
  private fun measure(controller:CoreController):Long{
   for(url in listOf("https://www.gstatic.com/generate_204","https://cp.cloudflare.com/generate_204")){
    if(stopping)return -1L
@@ -80,6 +88,7 @@ class SvcVpnService:VpnService(){
    var phase="config"
    try{
     val rooted=settings.rootedTransport
+    require(!(settings.product=="SVC"&&rooted&&settings.killSwitch)){"Отключите root-режим для Kill switch"}
     if(settings.needsVpnPermission)check(prepare(this@SvcVpnService)==null){"Откройте SVC и подтвердите разрешение Android на VPN"}
     else if(rooted){
      val manager=getSystemService(android.net.ConnectivityManager::class.java)
@@ -124,13 +133,11 @@ class SvcVpnService:VpnService(){
      session.open();ensureActive()
     }else{
      phase="tun"
-     val builder=Builder().setSession("SVC").setMtu(ExpertConfig.mtu(settings)).addAddress("172.30.0.1",30).addRoute("0.0.0.0",0).addDnsServer("1.1.1.1").addDisallowedApplication(packageName)
-     if(!Ipv6Policy.blocked(settings))builder.addAddress("fdfe:dcba:9876::1",126).addRoute("::",0)
-     val created=builder.establish()?:error("Android не разрешил VPN")
+     val created=createTunnel(settings)
      if(!isActive||stopping){created.close();throw CancellationException()}
-     tunnel=created;descriptor=created.fd
+     val previous=tunnel;tunnel=created;descriptor=created.fd;runCatching{previous?.close()}
     }
-    phase="core";controller.startLoop(config,descriptor);ensureActive();check(controller.isRunning){"Ядро не запустилось"}
+    phase="core";controller.startLoop(config,descriptor);ensureActive();VpnStatus.blocking.value=false;check(controller.isRunning){"Ядро не запустилось"}
     phase="probe";if(!settings.expert||ExpertConfig.flag(settings,"expertCheckOnConnect",true))check(measure(controller)>=0){"Нет ответа через VPN"};ensureActive()
     if(rooted){
      phase="root";val session=rootTunnel?:error("Root-подключение отменено");session.activate();ensureActive()
@@ -141,6 +148,7 @@ class SvcVpnService:VpnService(){
     VpnStatus.routingMode.value=settings.mode;VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
     healthJob=scope.launch{
      while(isActive&&!stopping){
+      if(!controller.isRunning){VpnStatus.error.value="Ядро VPN остановилось";withContext(Dispatchers.Main){shutdown(failed=true)};break}
       val delay=if(NetworkAccess.available.value&&!NetworkAccess.blocked.value)measure(controller)else -1L
       ensureActive();if(stopping)break
       VpnStatus.latency.value=delay;VpnStatus.checkedAt.value=SystemClock.elapsedRealtime();VpnControl.showNotification(this@SvcVpnService,"connected")
@@ -175,7 +183,12 @@ class SvcVpnService:VpnService(){
   if(stopping||cleanupDone)return
   stopping=true;dpiWatchJob?.cancel();dpiWatchJob=null;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;rootWatchJob?.cancel();rootWatchJob=null;update("stopping")
   // VpnService remains system-bound: stopSelf alone does not close its TUN.
-  val descriptor=tunnel;tunnel=null;runCatching{descriptor?.close()}
+  val settings=UiStore(this,restoreProfiles=false)
+  val protect=!destroyed&&settings.product=="SVC"&&settings.killSwitch&&!settings.rootedTransport&&(failed||pendingServer!=null)
+  val descriptor=tunnel;tunnel=null
+  if(protect)runCatching{tunnel=createTunnel(settings)}.onFailure{VpnStatus.error.value="Не удалось удержать защиту. Включите блокировку без VPN в настройках Android."}
+  VpnStatus.blocking.value=tunnel!=null
+  runCatching{descriptor?.close()}
   CoroutineScope(SupervisorJob()+Dispatchers.IO).launch{
    val root=rootTunnel;rootTunnel=null;runCatching{root?.close()}
    val rootFilter=rootDpi;rootDpi=null;runCatching{rootFilter?.close()}
@@ -189,6 +202,11 @@ class SvcVpnService:VpnService(){
     if(next!=null&&!failed&&!destroyed){
      onStartCommand(Intent(this@SvcVpnService,SvcVpnService::class.java).setAction(VpnControl.START).putExtra("server",next),0,0)
     }else{
+     if(tunnel!=null&&!destroyed){
+      cleanupDone=false
+      VpnControl.showNotification(this@SvcVpnService,"error")
+      return@withContext
+     }
      stopForeground(STOP_FOREGROUND_REMOVE)
      VpnControl.showNotification(this@SvcVpnService,if(failed)"error"else"disconnected")
      stopSelf()

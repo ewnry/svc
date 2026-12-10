@@ -1,5 +1,7 @@
 package dev.mobilevpn.preview
 
+import com.kyant.backdrop.backdrops.layerBackdrop
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
@@ -49,25 +51,34 @@ class MainActivity:ComponentActivity(){
  CompositionLocalProvider(LocalVpnRuntime provides mock){
  var tab by rememberSaveable{mutableIntStateOf(0)};var page by rememberSaveable{mutableStateOf("")};var dialog by rememberSaveable{mutableStateOf<String?>(null)}
  var detailedReturn by rememberSaveable{mutableStateOf<String?>(null)}
- fun goBack(){if(detailedReturn!=null&&!page.startsWith("advanced")){page=detailedReturn!!;detailedReturn=null;return};if(page.startsWith("advanced/")){page="advanced";return};if(page=="services"){page="rules";return};if(page.startsWith("appearance/"))page="appearance"else if(page.isNotEmpty())page=""else tab=0}
+ val networkBack=remember{mutableStateListOf<String>()}
+ fun goBack(){if(page in listOf("split","apps","rules","kill")&&networkBack.isNotEmpty()){page=networkBack.removeAt(networkBack.lastIndex);return};if(detailedReturn!=null&&!page.startsWith("advanced")){page=detailedReturn!!;detailedReturn=null;return};if(page.startsWith("advanced/")){page="advanced";return};if(page=="services"){page="rules";return};if(page.startsWith("appearance/"))page="appearance"else if(page.isNotEmpty())page=""else tab=0}
  BackHandler(page.isNotEmpty()||tab!=0){goBack()}
  val look=LocalLook.current;val context=LocalContext.current
  LaunchedEffect(look.glass){if(!look.glass&&page.startsWith("appearance/"))page="appearance"}
  DisposableEffect(look.dark){val a=context as? ComponentActivity;a?.let{androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).apply{isAppearanceLightStatusBars=!look.dark;isAppearanceLightNavigationBars=!look.dark}};onDispose{}}
+ val dockContent=com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+ val floatingDock=look.glass&&page.isEmpty()&&tab in 1..2
+ val dockInset=if(floatingDock)110.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()else 0.dp
  Column(Modifier.fillMaxSize().statusBarsPadding()){
   if(look.glass&&page.isEmpty())RpcTopBar(store,tab,{page="tunnel"},{dialog="addSubscription"})
   Box(Modifier.weight(1f)){
+   Box(Modifier.fillMaxSize().then(if(floatingDock)Modifier.layerBackdrop(dockContent,when(LocalRpcLook.current.optimization){2->33L;3->50L;else->0L})else Modifier)){
+   CompositionLocalProvider(LocalFloatingDockInset provides dockInset){
    AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
     when(route){
      "tab0"->if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
      "tab1"->if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
      "services"->ServiceCatalog(store){page="rules"}
      "tab2"->if(product=="SDP")DpiSettings(store,{page=it})else RpcSettings(store,{page=it})
-     else->{if(look.glass&&route.startsWith("appearance")){Column(Modifier.fillMaxSize()){Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.ChevronLeft,"Назад",{goBack()});Spacer(Modifier.weight(1f))};when(val sub=route.substringAfter("/","")){"Акцент"->GlassAccentSettings(LocalVpnRemote.current!!);"Главный экран"->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)){GText("Главный экран",Modifier.padding(bottom=18.dp),size=34,weight=androidx.compose.ui.text.font.FontWeight.Bold);HomeStyleSettings(store)};"Обои"->GlassWallpaperSettings(LocalVpnRemote.current!!);else->GlassAppearance(LocalVpnRemote.current!!,sub){page="appearance/$it"}}}}else VpnDetails(if(route.startsWith("appearance/"))"appearance"else route,store,{goBack()},{if(it=="services")page="services"else if(it.startsWith("open:")){val next=it.removePrefix("open:");if(page.startsWith("advanced")&&!next.startsWith("advanced"))detailedReturn=page;page=next}else dialog=it})}
+     else->{if(look.glass&&route.startsWith("appearance")){Column(Modifier.fillMaxSize()){Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.ChevronLeft,"Назад",{goBack()});Spacer(Modifier.weight(1f))};when(val sub=route.substringAfter("/","")){"Акцент"->GlassAccentSettings(LocalVpnRemote.current!!);"Главный экран"->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)){GText("Главный экран",Modifier.padding(bottom=18.dp),size=34,weight=androidx.compose.ui.text.font.FontWeight.Bold);HomeStyleSettings(store)};"Обои"->GlassWallpaperSettings(LocalVpnRemote.current!!);else->GlassAppearance(LocalVpnRemote.current!!,sub){page="appearance/$it"}}}}else VpnDetails(if(route.startsWith("appearance/"))"appearance"else route,store,{goBack()},{if(it=="services")page="services"else if(it.startsWith("open:")){val next=it.removePrefix("open:");if(page in listOf("tunnel","split")&&next in listOf("split","apps","rules","kill"))networkBack.add(page);if(page.startsWith("advanced")&&!next.startsWith("advanced"))detailedReturn=page;page=next}else dialog=it})}
     }
    }
+   }
+   }
+   if(floatingDock)Box(Modifier.align(Alignment.BottomCenter)){CompositionLocalProvider(LocalDockContent provides dockContent){LiquidNavigation(tab){tab=it}}}
   }
-  if(page.isEmpty()){LiquidNavigation(tab){tab=it}}else Spacer(Modifier.navigationBarsPadding())
+  if(page.isEmpty()&&!floatingDock){LiquidNavigation(tab){tab=it}}else if(page.isNotEmpty())Spacer(Modifier.navigationBarsPadding())
  }
  if(mock.error.isNotEmpty())RpcAlert(title="Не удалось выполнить действие",message=mock.error,confirmLabel="Понятно",onDismiss={mock.clearError()},onConfirm={mock.clearError()},alternativeLabel=if(mock.error.contains("сети")||mock.error.contains("DNS")||mock.error.contains("сервер"))"Настройки доступа к сети"else null,onAlternative={mock.clearError();runCatching{context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:${context.packageName}")))}})
  when(dialog){
@@ -187,7 +198,7 @@ class MainActivity:ComponentActivity(){
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=18.dp)){
   PageHeader("Настройки","Удобное подключение. Ваши правила.")
   Column(Modifier.padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
-   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=store.dns,onClick={open("dns")});Sep();SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())"Нет правил"else "${store.rules.size}",onClick={open("rules")})}
+   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=DnsProfiles.label(store),onClick={open("dns")});Sep();SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())"Нет правил"else "${store.rules.size}",onClick={open("rules")})}
    Panel{SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")});Sep();SettingRow("Подписки",icon=Icons.Outlined.Dns,value="2 примера",onClick={open("subscriptions")})}
    Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value=if(store.design=="glassy")"Glassy"else "Material",onClick={open("appearance")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
    Txt("Предпросмотр 0.1\nНастройки сохраняются на этом устройстве. VPN-ядро ещё не подключено.",Modifier.padding(horizontal=12.dp),size=12,secondary=true,maxLines=4)
@@ -256,5 +267,5 @@ class MainActivity:ComponentActivity(){
  Txt("Ваши исключения имеют приоритет над автоматическими списками.",size=13,secondary=true,maxLines=3)
  if(store.rules.isEmpty())Panel{Column(Modifier.padding(22.dp)){Txt("Правил пока нет",size=20,bold=true);Txt("Отправьте сервис напрямую или запретите ему доступ к сети.",Modifier.padding(top=8.dp),size=14,secondary=true,maxLines=3)}}else Panel{store.rules.forEachIndexed{i,rule->if(i>0)Sep();SettingRow(rule.target,rule.action,trailing={SmallButton(Icons.Outlined.DeleteOutline,"Удалить ${rule.target}"){store.deleteRule(rule.id)}})}}
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){Action("Сервисы",Modifier.weight(1f)){openServices()};Action("Свой домен",Modifier.weight(1f)){add=true}}
- if(add)AppDialog("Новое правило",{add=false}){AppField(target,{target=it},"Домен или IP","example.org");listOf("Напрямую","Заблокировать").forEach{option->ChoiceRow(option,action==option,{action=option})};Action("Сохранить",enabled=target.isNotBlank()&&!target.contains(' ')){store.addRule(target,action);add=false;target=""}}
+ if(add)AppDialog("Новое правило",{add=false}){AppField(target,{target=it},"Домен или IP","example.org");listOf("Через VPN","Напрямую","Заблокировать").forEach{option->ChoiceRow(option,action==option,{action=option})};Action("Сохранить",enabled=target.isNotBlank()&&!target.contains(' ')){store.addRule(target,action);add=false;target=""}}
 }

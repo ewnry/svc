@@ -74,8 +74,8 @@ import androidx.compose.ui.unit.*
 @Composable fun SelectedServer(store:UiStore,onClick:()->Unit){
  val runtime=LocalVpnRuntime.current
  val server=if(LocalHomePreview.current)Server("preview","Нидерланды · Амстердам","🇳🇱","Моя подписка","VLESS · REALITY",42)else demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
- Row(Modifier.fillMaxWidth().padding(horizontal=24.dp).padding(top=8.dp,bottom=0.dp).chrome(if(glass)CircleShape else RoundedCornerShape(24.dp)).glassClip(CircleShape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-  Flag(server.flag);ServerIdentity(server,Modifier.weight(1f),selected=true,showSource=true,onSelect=onClick);Box(Modifier.size(48.dp).glassClip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription=L10n.text("Проверить выбранный сервер")},contentAlignment=Alignment.Center){if(server.id in runtime.checking)AppActivityIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
+ Row(Modifier.fillMaxWidth().padding(horizontal=24.dp).padding(top=8.dp,bottom=0.dp).chrome(if(glass)CircleShape else RoundedCornerShape(24.dp)).glassClip(CircleShape).clickable(onClick=onClick).padding(horizontal=16.dp,vertical=if(glass)6.dp else 12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+  Flag(server.flag);ServerIdentity(server,Modifier.weight(1f),selected=true,showSource=true,compact=glass,onSelect=onClick);Box(Modifier.size(48.dp).glassClip(CircleShape).clickable{runtime.ping(server.id)}.semantics{contentDescription=L10n.text("Проверить выбранный сервер")},contentAlignment=Alignment.Center){if(server.id in runtime.checking)AppActivityIndicator(Modifier.size(20.dp),strokeWidth=2.dp)else if(runtime.pings[server.id]!=null||runtime.failures[server.id]!=null)ProbeBadge(server.id,store,runtime)else VIcon(Icons.Outlined.Refresh,null,Modifier.size(22.dp))};VIcon(Icons.Outlined.ChevronRight,"Выбрать сервер",Modifier.size(18.dp),c.onSurfaceVariant)
  }
 }
 
@@ -154,7 +154,7 @@ import androidx.compose.ui.unit.*
    if(runtime.batchRunning||runtime.batchDone>0)Row(Modifier.fillMaxWidth().padding(bottom=6.dp),verticalAlignment=Alignment.CenterVertically){Txt("Проверено ${runtime.batchDone} из ${runtime.batchTotal}",Modifier.weight(1f),size=11,secondary=true);Box(Modifier.clip(CircleShape).clickable{message("probeSettings")}.padding(8.dp)){Txt("Настроить",size=12,color=MaterialTheme.colorScheme.primary)}}
   }
   key(query,store.source,store.collection,store.sort){
-  LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp)){
+  LazyColumn(Modifier.weight(1f).padding(horizontal=20.dp),contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
    if(list.isEmpty())item{Column(Modifier.padding(vertical=32.dp)){Txt("Серверов пока нет",size=21,bold=true);Txt(if(query.isNotBlank())"Попробуйте другой запрос"else "Обновите подписку или выберите другую",Modifier.padding(top=8.dp),size=14,secondary=true)}}
    items(list,key={it.id}){s->
     Row(Modifier.fillMaxWidth().animateItem().height(58.dp).clip(RoundedCornerShape(if(glass)13.dp else 18.dp)).background(if(s.id==store.selected)MaterialTheme.colorScheme.onSurface.copy(alpha=if(glass).08f else .05f)else Color.Transparent).clickable{runtime.selectServer(s.id)}.padding(start=10.dp,end=0.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -238,18 +238,18 @@ import androidx.compose.ui.unit.*
    GroupCaption("ПРАВИЛА")
    Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={RpcToggle(store.localNetwork){store.toggle("lan",it)}})}
    GroupCaption("ПРИЛОЖЕНИЕ")
-   Panel{SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")});Sep();SettingRow("Меньше движения",trailing={RpcToggle(store.reduceMotion){store.toggle("motion",it)}})}
+   Panel{SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")})}
   }else{
    Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value="Material",onClick={open("appearance")})}
    Txt("Сеть",size=15,bold=true)
-   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=store.dns,onClick={open("dns")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")})}
+   Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=DnsProfiles.label(store),onClick={open("dns")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")})}
    Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
    Txt("Ваши правила",size=15,bold=true)
    Panel{SettingRow("Исключения и блокировка",icon=Icons.Outlined.Block,value=if(store.rules.isEmpty())null else "${store.rules.size}",onClick={open("rules")});Sep();SettingRow("Локальная сеть",trailing={AppSwitch(store.localNetwork){store.toggle("lan",it)}})}
    Txt("Подписки",size=15,bold=true)
    Panel{SettingRow("Спуфер",icon=Icons.Outlined.PhoneAndroid,onClick={open("spoofer")});Sep();SettingRow("Проверка серверов",icon=Icons.Outlined.NetworkCheck,onClick={open("probe")})}
    Txt("Интерфейс",size=15,bold=true)
-   Panel{SettingRow("Язык",icon=Icons.Outlined.Language,onClick={open("language")});Sep();SettingRow("Меньше движения",trailing={AppSwitch(store.reduceMotion){store.toggle("motion",it)}})}
+   Panel{SettingRow("Язык",icon=Icons.Outlined.Language,onClick={open("language")})}
    Txt("Приложение",size=15,bold=true)
    Panel{SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("Шторка и уведомления",icon=Icons.Outlined.Notifications,onClick={open("controls")});Sep();SettingRow("Диагностика",icon=Icons.Outlined.Tune,onClick={open("diagnostics")});Sep();SettingRow("О приложении",icon=Icons.Outlined.Description,onClick={open("about")})}
 
@@ -261,7 +261,7 @@ import androidx.compose.ui.unit.*
 
 @Composable fun VpnDetails(page:String,store:UiStore,back:()->Unit,message:(String)->Unit){
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
- val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN","about" to "О приложении")[page]?:"Настройки"
+ val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","split" to "Раздельное туннелирование","apps" to "Приложения","kill" to "Kill switch","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN","about" to "О приложении")[page]?:"Настройки"
  Column(Modifier.fillMaxSize()){
   PageHeader(title,back=back)
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
@@ -275,9 +275,13 @@ import androidx.compose.ui.unit.*
     "controls"->VpnControlSettings(store)
     "probe"->ProbeSettings(store)
     "appearance"->RpcAppearance(store){message("open:$it")}
-    "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}};GroupCaption("Дополнительно");RoutingIpSettings(store)}
-    "connection"->Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Стандартное подключение Android");Sep();ChoiceRow("Скрытый · Root",store.backend=="Root",{store.text("backend","Root")},"Без системного VPN-подключения")}
-    "dns"->{Panel{listOf("Автоматически","Cloudflare · DoH","Google · DoH","Свой DNS").forEachIndexed{i,label->if(i>0)Sep();ChoiceRow(label,store.dns==label,{if(label=="Свой DNS"){dnsInput=store.dnsAddress;dnsEditor=true}else store.text("dns",label)})}};if(store.dns=="Свой DNS")SettingRow("Адрес DNS",value=store.dnsAddress.ifBlank{"Не задан"},onClick={dnsInput=store.dnsAddress;dnsEditor=true})}
+    "tunnel"->{Panel{listOf("Полный" to "Весь интернет через VPN","Авто" to "Правила выбранной подписки","Обход РФ" to "Российские сервисы напрямую","Белый список" to "Разрешённые сервисы напрямую").forEachIndexed{i,(label,detail)->if(i>0)Sep();ChoiceRow(label,store.mode==label,{store.text("mode",label)},detail)}};Panel{SettingRow("Раздельное туннелирование",onClick={message("open:split")});Sep();SettingRow("Kill switch",onClick={message("open:kill")})};GroupCaption("Дополнительно");RoutingIpSettings(store)}
+    "connection"->Panel{ChoiceRow("Обычный VPN",store.backend=="Обычный",{store.text("backend","Обычный")},"Стандартное подключение Android");Sep();ChoiceRow("Скрытый · Root",store.backend=="Root",{if(store.killSwitch)message("Отключите Kill switch для root-режима")else store.text("backend","Root")},"Без системного VPN-подключения")}
+    "dns"->DnsSettings(store)
+    "split"->SplitSettings(store){message("open:$it")}
+    "apps"->SplitAppSettings(store)
+    "kill"->KillSettings(store)
+
     "rules"->RulesPage(store){message("services")}
     "diagnostics"->VpnDiagnostics(store)
    }

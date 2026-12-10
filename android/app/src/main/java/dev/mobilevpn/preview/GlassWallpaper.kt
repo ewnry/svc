@@ -46,13 +46,13 @@ private object WallpaperCache{
 private val wallpaperPresets=listOf("none" to "Без фона","sky" to "iOS 26 · Sky","shadow" to "iOS 26 · Shadow","halo" to "iOS 26 · Halo","dusk" to "iOS 26 · Dusk")
 private fun wallpaperKey(value:String)=when(value){"azure"->"sky";"violet"->"dusk";"silver"->"shadow";"mint"->"halo";else->value}
 
-@Composable fun GlassWallpaper(remote:Remote,modifier:Modifier=Modifier){
+@Composable fun GlassWallpaper(remote:Remote,modifier:Modifier=Modifier,notifyReady:Boolean=true){
     val name by remote.wallpaper.collectAsState();val blur by remote.wallpaperBlur.collectAsState();val dim by remote.wallpaperDim.collectAsState()
     val context=LocalContext.current;val dark=LocalRpcLook.current.dark
-    val custom by produceState<ImageBitmap?>(null,name){if(name.startsWith("custom:"))value=withContext(Dispatchers.IO){WallpaperCache.load(context,name)};WallpaperRenderGeneration.loaded()}
+    val custom by produceState<ImageBitmap?>(null,name){if(name.startsWith("custom:"))value=withContext(Dispatchers.IO){WallpaperCache.load(context,name)};if(notifyReady)WallpaperRenderGeneration.loaded()}
     Box(modifier.fillMaxSize()){
         if(name!="none")Box(Modifier.fillMaxSize().blur(blur.dp)){
-            if(name.startsWith("custom:")&&custom!=null)Image(custom!!,"",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else WallpaperArt(name,Modifier.fillMaxSize())
+            if(name.startsWith("custom:")&&custom!=null)Image(custom!!,"",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else WallpaperArt(name,Modifier.fillMaxSize(),notifyReady)
         }
         if(name!="none"){
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=dim)))
@@ -62,10 +62,10 @@ private fun wallpaperKey(value:String)=when(value){"azure"->"sky";"violet"->"dus
     }
 }
 
-@Composable private fun WallpaperArt(name:String,modifier:Modifier=Modifier){
+@Composable private fun WallpaperArt(name:String,modifier:Modifier=Modifier,notifyReady:Boolean=false){
     val context=LocalContext.current;val dark=LocalRpcLook.current.dark;val key=wallpaperKey(name)
     var image by remember{mutableStateOf<ImageBitmap?>(null)}
-    LaunchedEffect(key,dark){withContext(Dispatchers.IO){WallpaperCache.load(context,"wallpapers/${key}_${if(dark)"dark"else"light"}.jpg")}?.let{image=it;WallpaperRenderGeneration.loaded()}}
+    LaunchedEffect(key,dark){withContext(Dispatchers.IO){WallpaperCache.load(context,"wallpapers/${key}_${if(dark)"dark"else"light"}.jpg")}?.let{image=it;if(notifyReady)WallpaperRenderGeneration.loaded()}}
     image?.let{Image(it,null,modifier,contentScale=ContentScale.Crop)}
 }
 

@@ -24,11 +24,9 @@ object ConfigAssembler{
   val order=preset?.order(store)?:listOf("block","direct","proxy")
   require(order.toSet()==setOf("block","direct","proxy")&&order.size==3){"Неверный порядок правил"}
   for(group in order){
-   if(store.mode!="Полный"){
    val custom=store.rules.filter{when(it.action){"Заблокировать"->"block";"Через VPN"->"proxy";else->"direct"}==group}.map{it.target}
    entries(custom,group)
    preset?.let{entries(it.list(group,store).map(it::remap),group)}
-   }
    if(group=="direct"&&store.localNetwork)entries(listOf("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8","169.254.0.0/16","fc00::/7","fe80::/10","::1/128"),group)
   }
   if(store.mode=="Авто")for(i in 0 until original.length())rules.put(original.get(i))
@@ -44,10 +42,10 @@ object ConfigAssembler{
     out.getJSONObject((0 until out.length()).first{out.getJSONObject(it).optString("tag")==direct}).put("streamSettings",JSONObject().put("sockopt",JSONObject().put("domainStrategy","UseIPv4")))
    }
    c.remove("fakedns")
-   val remote=if(store.expert)store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))else when(store.dns){"Cloudflare · DoH"->"https://1.1.1.1/dns-query";"Google · DoH"->"https://8.8.8.8/dns-query";"Свой DNS"->DnsAddress.normalize(store.dnsAddress);else->store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))}
-   val local=store.preference("route:${preset.id}:localDns",preset.data.getString("localDns"))
+   val remote=if(store.expert)store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))else DnsProfiles.address(store)?:store.preference("route:${preset.id}:remoteDns",preset.data.getString("remoteDns"))
+   val local=if(store.expert)store.preference("route:${preset.id}:localDns",preset.data.getString("localDns"))else DnsProfiles.address(store)?:store.preference("route:${preset.id}:localDns",preset.data.getString("localDns"))
    DnsAddress.normalize(remote);DnsAddress.normalize(local)
-   val domains=preset.list("direct",store).map(preset::remap).map{RoutingPresets.entry(it)}.filter{it.first=="domain"}.map{it.second}
+   val domains=(preset.list("direct",store).map(preset::remap)+store.rules.filter{it.action=="Напрямую"}.map{it.target}).map{RoutingPresets.entry(it)}.filter{it.first=="domain"}.map{it.second}
    val localTag=tag("svc-dns-local");val remoteTag=tag("svc-dns-remote")
    val servers=JSONArray()
    if(domains.isNotEmpty())servers.put(JSONObject().put("address",local).put("domains",JSONArray(domains)).put("skipFallback",true).put("queryStrategy",directQuery).put("tag",localTag))
@@ -55,11 +53,9 @@ object ConfigAssembler{
    c.put("dns",JSONObject().put("servers",servers).put("disableFallbackIfMatch",true).put("queryStrategy","UseIP").put("hosts",JSONObject().put("cloudflare-dns.com","1.1.1.1").put("dns.google","8.8.8.8")))
    val dnsRouting=JSONArray().put(destination(JSONObject().put("type","field").put("inboundTag",JSONArray().put(localTag)),"direct")).put(destination(JSONObject().put("type","field").put("inboundTag",JSONArray().put(remoteTag)),"proxy"))
    for(i in 0 until rules.length())dnsRouting.put(rules.get(i));routing.put("rules",dnsRouting);replaceDns=true
-  }else when(store.dns){
-   "Cloudflare · DoH"->{c.put("dns",JSONObject().put("servers",JSONArray().put("https://1.1.1.1/dns-query")));replaceDns=true}
-   "Google · DoH"->{c.put("dns",JSONObject().put("servers",JSONArray().put("https://8.8.8.8/dns-query")));replaceDns=true}
-   "Свой DNS"->{c.put("dns",JSONObject().put("servers",JSONArray().put(DnsAddress.normalize(store.dnsAddress))));replaceDns=true}
-  }
+  }else DnsProfiles.address(store)?.let{address->c.put("dns",JSONObject().put("servers",JSONArray().put(address)));replaceDns=true}
+  DnsProfiles.prepare(c,store,primary.getString("tag"),direct,::tag)
+
   if(replaceDns){
    val dnsTag=tag("svc-dns");out.put(JSONObject().put("tag",dnsTag).put("protocol","dns"))
    val finalRules=JSONArray().put(JSONObject().put("type","field").put("inboundTag",JSONArray().put("svc-tun")).put("port","53").put("outboundTag",dnsTag))
