@@ -1,10 +1,10 @@
 param([string]$ApkPath)
 $ErrorActionPreference='Stop'
-$expected='7b8a2a2e3079406720a6eeb6b91f792914ffa8a946caf8ef3e91c3c5f5f9f711'
+$expected='77ff283feaf24971c3d49aafcab76890435bd2547f3743043e1c3bdcad643f5d'
 if(!$ApkPath){
- $ApkPath=Join-Path $env:TEMP 'SVC-0.7.0-release.apk'
+ $ApkPath=Join-Path $env:TEMP 'SVC-0.7.2-release.apk'
  if(!(Test-Path -LiteralPath $ApkPath)){
-  Invoke-WebRequest 'https://github.com/ewnry/svc/releases/download/v0.7.0/SVC-0.7.0-release.apk' -OutFile $ApkPath
+  Invoke-WebRequest 'https://github.com/ewnry/svc/releases/download/v0.7.2/SVC-0.7.2-release.apk' -OutFile $ApkPath
  }
 }
 $ApkPath=(Resolve-Path -LiteralPath $ApkPath).Path

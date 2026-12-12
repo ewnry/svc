@@ -18,8 +18,8 @@
   ],
   "rootCore": {
     "repo": "https://github.com/bol-van/zapret2",
-    "tag": "v1.0.7",
-    "sha256": "9eb655ece579569741cf6514fcef4b71838660b0f346b4a43c04cbde2bfca280"
+    "tag": "v1.0.8",
+    "sha256": "3fc9311a033df370838f644c1fa864bcaab92cc145bccfabbbd7a0de346a7739"
   },
   "rootCatalog": {
     "repo": "https://github.com/zapret-discordyoutube/magisk-zapret2",
@@ -46,5 +46,11 @@
     "ByeByeDPI": "https://github.com/romanvht/ByeByeDPI/blob/master/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
     "NetFix": "https://github.com/rupleide/NetFixMobile/blob/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
     "license": "Original app icons copied unmodified; source repository licenses included in assets/licenses. Telegram uses the same bundled favicon as the service catalog."
+  },
+  "hev": {
+    "repo": "https://github.com/heiher/hev-socks5-tunnel",
+    "tag": "2.21.0",
+    "sha256": "98d86dd1624552ae85a6430245f7a5b78818591f9a3444c85a9892d9e0960382",
+    "source": "official Android arm64-v8a release binary"
   }
 }

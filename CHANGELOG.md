@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.2
+
+- Добавлены отдельные серверы: однострочные ключи и ручные параметры HTTP/HTTPS, SOCKS5, VLESS, VMess, Trojan, Shadowsocks и Hysteria2.
+- Название и ссылку подписки можно изменить; папки, избранное и выбранный сервер сохраняются. Результаты проверки серверов остаются актуальными пять минут.
+- Раздача через HTTP/SOCKS5 в Wi-Fi или точке доступа: пароль, список обращений клиентов и блокировка по IP. При доступном root предусмотрена раздача через шлюз телефона.
+- SVC делает до трёх попыток проверки соединения независимо от пинга; ошибки DNS, порта, авторизации, TLS и профиля показываются отдельно, когда причина известна.
+- Общие панели SVC и SDP, компактный режим по умолчанию и выбор режима панели. Исправлена реакция на быстрые свайпы.
+- Исправлены слои и материал меню Glassy, морф поиска, края ленты папок и анимации окон. Средняя оптимизация стала стартовой; сохранённый уровень не меняется.
+- Добавлены библиотека обоев с GIF/видео, импорт собственных шрифтов, наборы Inter и Onest.
+- Упорядочены настройки, выбор языка доступен на месте, локальная сеть перенесена в маршрутизацию.
+- HEV обновлён до 2.21.0, zapret2 — до 1.0.8 с соответствующими Lua-модулями.
+
+### English
+
+- Added standalone servers: single-line keys and manual HTTP/HTTPS, SOCKS5, VLESS, VMess, Trojan, Shadowsocks and Hysteria2 settings.
+- Edit subscription names and URLs while preserving folders, favorites and the selected server. Server check results are cached for five minutes.
+- Share via authenticated HTTP/SOCKS5 on Wi-Fi or a hotspot, with session client observations and IP blocking. Root gateway sharing is available when root access permits.
+- Up to three startup connection checks regardless of saved ping results; distinct DNS, port, authentication, TLS and profile errors when the cause is known.
+- Shared SVC/SDP toolbars, compact by default with selectable modes. Fixed fast-swipe handling.
+- Fixed Glassy menu layers and materials, search morphing, folder edge fades and modal animations. Medium optimization is now the initial setting; saved levels are preserved.
+- Added a wallpaper library with GIF/video, custom font imports, and Inter/Onest families.
+- Reorganized settings, inline language selection, and local-network control under Routing.
+- Updated HEV to 2.21.0 and zapret2 to 1.0.8 with matching Lua modules.
+
 ## 0.7.1
 
 - Раздельное туннелирование: приложения и сайты через VPN, напрямую или с блокировкой.

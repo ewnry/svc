@@ -9,7 +9,7 @@ component hashes, and licenses are listed in
   Build `packets.c main.c conev.c proxy.c desync.c mpool.c extend.c` with NDK r27c
   clang, target `aarch64-linux-android33`, `-std=c99 -D_DEFAULT_SOURCE -O2 -fPIE
   -pie -Wl,-z,max-page-size=16384`. Output: `libsvc-byedpi.so`.
-- **zapret2**: `nfqws2` from the pinned upstream Android/ARM64 v1.0.7 release.
+- **zapret2**: `nfqws2` from the pinned upstream Android/ARM64 v1.0.8 release.
   Verify the upstream archive and component hashes before extracting. Output:
   `libsvc-nfqws2.so`. Lua modules, presets and their source notices are bundled
   under `android/app/src/main/assets/dpi-root` and `assets/licenses`.
@@ -26,6 +26,6 @@ pins in the Kotlin session classes and the provenance manifest after auditing
 the rebuilt components. Native code is not downloaded/executed dynamically by
 the installed client.
 
-Alternatively, `scripts/Get-DpiComponents.ps1` verifies the published 0.7.0 APK
+Alternatively, `scripts/Get-DpiComponents.ps1` verifies the published 0.7.2 APK
 and extracts the four pinned components. The Xray AAR and root TUN helper use
 `Get-Core.ps1` and `Get-RootTunnel.ps1` respectively.

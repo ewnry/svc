@@ -1,9 +1,9 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id("org.jetbrains.kotlin.plugin.compose") }
 android {
- namespace = "dev.mobilevpn.preview"
+ namespace = "dev.ewnry.svc"
  compileSdk = 35
  testBuildType = providers.gradleProperty("svcTestBuildType").getOrElse("debug")
- defaultConfig { applicationId = providers.gradleProperty("svcApplicationId").getOrElse("dev.ewnry.svc"); minSdk = 33; targetSdk = 35; versionCode = providers.gradleProperty("svcVersionCode").getOrElse("21").toInt(); versionName = providers.gradleProperty("svcVersionName").getOrElse("0.7.1"); testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.mobilevpn.preview.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
+ defaultConfig { applicationId = providers.gradleProperty("svcApplicationId").getOrElse("dev.ewnry.svc"); minSdk = 33; targetSdk = 35; versionCode = providers.gradleProperty("svcVersionCode").getOrElse("22").toInt(); versionName = providers.gradleProperty("svcVersionName").getOrElse("0.7.2"); testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.ewnry.svc.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
  buildFeatures { compose = true }
  buildTypes {
   getByName("release") {

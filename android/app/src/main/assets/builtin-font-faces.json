@@ -1,0 +1,191 @@
+[
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 100,
+    "file": "inter_w100.ttf",
+    "bytes": 341524
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 200,
+    "file": "inter_w200.ttf",
+    "bytes": 342096
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 300,
+    "file": "inter_w300.ttf",
+    "bytes": 342200
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 400,
+    "file": "inter_w400.ttf",
+    "bytes": 341396
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 500,
+    "file": "inter_w500.ttf",
+    "bytes": 342004
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 600,
+    "file": "inter_w600.ttf",
+    "bytes": 342688
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 700,
+    "file": "inter_w700.ttf",
+    "bytes": 343072
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 800,
+    "file": "inter_w800.ttf",
+    "bytes": 344000
+  },
+  {
+    "family": "inter",
+    "style": "normal",
+    "weight": 900,
+    "file": "inter_w900.ttf",
+    "bytes": 343868
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 100,
+    "file": "inter_i100.ttf",
+    "bytes": 345632
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 200,
+    "file": "inter_i200.ttf",
+    "bytes": 345876
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 300,
+    "file": "inter_i300.ttf",
+    "bytes": 345680
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 400,
+    "file": "inter_i400.ttf",
+    "bytes": 344808
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 500,
+    "file": "inter_i500.ttf",
+    "bytes": 345448
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 600,
+    "file": "inter_i600.ttf",
+    "bytes": 346224
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 700,
+    "file": "inter_i700.ttf",
+    "bytes": 346700
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 800,
+    "file": "inter_i800.ttf",
+    "bytes": 347588
+  },
+  {
+    "family": "inter",
+    "style": "italic",
+    "weight": 900,
+    "file": "inter_i900.ttf",
+    "bytes": 347568
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 100,
+    "file": "onest_w100.ttf",
+    "bytes": 98112
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 200,
+    "file": "onest_w200.ttf",
+    "bytes": 98300
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 300,
+    "file": "onest_w300.ttf",
+    "bytes": 98272
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 400,
+    "file": "onest_w400.ttf",
+    "bytes": 98072
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 500,
+    "file": "onest_w500.ttf",
+    "bytes": 98380
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 600,
+    "file": "onest_w600.ttf",
+    "bytes": 98396
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 700,
+    "file": "onest_w700.ttf",
+    "bytes": 98336
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 800,
+    "file": "onest_w800.ttf",
+    "bytes": 98236
+  },
+  {
+    "family": "onest",
+    "style": "normal",
+    "weight": 900,
+    "file": "onest_w900.ttf",
+    "bytes": 97868
+  }
+]
