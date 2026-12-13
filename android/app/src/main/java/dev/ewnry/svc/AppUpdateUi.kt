@@ -62,8 +62,14 @@ import androidx.core.content.FileProvider
  }
  val localNotes=remember{runCatching{org.json.JSONObject(context.assets.open("release-notes.json").bufferedReader().use{it.readText()})}.getOrNull()}
  val localCode=AppUpdates.installed(context).longVersionCode
- val remote=info?.takeIf{it.code>localCode}
- if(remote!=null){GroupCaption("ДОСТУПНО · ${remote.version}");remote.localizedChanges().forEach{Txt("• $it",size=14,maxLines=8)}}
- if(localNotes!=null){GroupCaption("ЧТО НОВОГО · ${localNotes.getString("versionName")}");val changes=localNotes.getJSONArray(if(L10n.english&&localNotes.has("changelogEn"))"changelogEn"else"changelog");for(i in 0 until changes.length())Txt("• ${changes.getString(i)}",size=14,maxLines=8)}
- if(info==null)LaunchedEffect(Unit){AppUpdates.check(context,manual=true)}
+ val remote=info?.takeIf{it.code>=localCode&&it.localizedChanges().isNotEmpty()}
+ if(remote!=null){
+  GroupCaption(if(remote.code>localCode)"ДОСТУПНО · ${remote.version}"else "ЧТО НОВОГО · ${remote.version}")
+  remote.localizedChanges().forEach{Txt("• $it",size=14,maxLines=8)}
+ }else if(localNotes?.optLong("versionCode")==localCode){
+  GroupCaption("ЧТО НОВОГО · ${localNotes.getString("versionName")}")
+  val changes=localNotes.getJSONArray(if(L10n.english&&localNotes.has("changelogEn"))"changelogEn"else"changelog")
+  for(i in 0 until changes.length())Txt("• ${changes.getString(i)}",size=14,maxLines=8)
+ }
+ LaunchedEffect(Unit){AppUpdates.check(context,refreshNotes=true)}
 }

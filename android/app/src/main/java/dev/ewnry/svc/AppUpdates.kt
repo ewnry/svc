@@ -57,12 +57,12 @@ object AppUpdates{
   }
   error("Слишком много перенаправлений")
  }
- fun check(context:Context,manual:Boolean=false){
+ fun check(context:Context,manual:Boolean=false,refreshNotes:Boolean=false){
   if(checking.value)return
   val prefs=prefs(context)
   val localCode=installed(context).longVersionCode
   if(info.value==null)prefs.getString("infoCache",null)?.let{cached->runCatching{UpdateInfo.parse(cached)}.getOrNull()}?.let{info.value=it}
-  if(!manual&&(!auto(context)||(prefs.getLong("checkedInstalledCode",-1)==localCode&&System.currentTimeMillis()-prefs.getLong("lastCheck",0)<6*3600000)))return
+  if(!manual&&!refreshNotes&&(!auto(context)||(prefs.getLong("checkedInstalledCode",-1)==localCode&&System.currentTimeMillis()-prefs.getLong("lastCheck",0)<6*3600000)))return
   checking.value=true
   scope.launch{
    try{
@@ -72,7 +72,7 @@ object AppUpdates{
      require(bytes.size<=65536){"Слишком большой ответ"};UpdateInfo.parse(String(bytes,Charsets.UTF_8))
     }}
     info.value=result;prefs.edit().putLong("lastCheck",System.currentTimeMillis()).putLong("checkedInstalledCode",localCode).putString("infoCache",result.serialized()).apply()
-    if(newer(context)&&(manual||System.currentTimeMillis()>prefs.getLong("dismissedUntil",0)))prompt.value=true
+    if(!refreshNotes&&newer(context)&&(manual||System.currentTimeMillis()>prefs.getLong("dismissedUntil",0)))prompt.value=true
     else if(manual)message.value="Установлена последняя версия"
    }catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){if(manual)error.value="Не удалось проверить обновления. Попробуйте позже."}
    finally{checking.value=false}
