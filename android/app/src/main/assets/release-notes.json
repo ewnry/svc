@@ -1,12 +1,14 @@
 {
-  "versionCode": 33,
+  "versionCode": 34,
   "versionName": "0.7.12",
   "changelog": [
+    "Плавные доки Nothing и свайпы в двух вариантах, анимация пинга, обновлённое меню сервера и точечные флаги без подложки.",
     "Четыре варианта нижней панели Nothing с предпросмотром.",
     "После отмены загрузку обновления можно повторить без перезапуска SVC.",
     "Ченджлог в разделе «Обновления» теперь загружается с GitHub. Без сети используются сохранённые заметки."
   ],
   "changelogEn": [
+    "Smoother Nothing docks with swipe navigation in two styles, animated latency, a redesigned server menu, and dot flags without backplates.",
     "Four Nothing dock styles with previews.",
     "Canceled update downloads can be retried without restarting SVC.",
     "The Updates screen now refreshes release notes from GitHub and falls back to saved notes when offline."

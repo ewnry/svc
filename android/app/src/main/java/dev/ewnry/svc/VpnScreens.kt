@@ -277,7 +277,30 @@ import androidx.compose.ui.focus.onFocusChanged
   store.folders.forEach{f->SettingRow(f.name,"${f.servers.size} серверов",onClick={store.text("collection",f.id);foldersPicker=false},trailing={SmallButton(Icons.Outlined.MoreHoriz,"Редактировать ${f.name}"){edited=f;editor=true;foldersPicker=false}})}
   Action("Создать папку",Modifier.fillMaxWidth()){edited=null;editor=true;foldersPicker=false}
  }
- menu?.takeIf{!glass}?.let{s->AppDialog(if(nothingStyle)nothingDisplayName(s.name)else s.name,{menu=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=12)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)};SettingRow("Проверить сервер",onClick={runtime.ping(s.id);menu=null});SettingRow("Переименовать",onClick={renameServer=s;menu=null});SettingRow("Редактировать JSON",onClick={jsonServer=s;menu=null});SettingRow("Удалить сервер",onClick={deleteServer=s;menu=null},trailing={VIcon(Icons.Outlined.DeleteOutline,null,tint=MaterialTheme.colorScheme.error)});ChoiceRow(if(s.id in store.favorites)"Убрать из избранного"else "В избранное",s.id in store.favorites,{store.favorite(s.id);menu=null});store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})};Action("Новая папка",Modifier.fillMaxWidth()){edited=Folder("","",listOf(s.id));editor=true;menu=null}}}
+ menu?.takeIf{nothingStyle}?.let{s->
+  NothingDialog(nothingDisplayName(s.name),{menu=null}){
+   val c=MaterialTheme.colorScheme
+   val shape=RoundedCornerShape(18.dp)
+   Txt(listOf(s.protocol,s.source).filter{it.isNotBlank()}.joinToString(" · "),Modifier.padding(horizontal=8.dp),size=12,secondary=true,maxLines=2)
+   Column(Modifier.clip(shape).background(c.surfaceContainerLow)){
+    NothingRow("Проверить сервер",icon=Icons.Outlined.NetworkCheck,onClick={runtime.ping(s.id);menu=null})
+    NothingRow("Переименовать",icon=Icons.Outlined.Edit,onClick={renameServer=s;menu=null})
+    NothingRow("Редактировать JSON",icon=Icons.Outlined.Code,onClick={jsonServer=s;menu=null})
+    NothingRow(if(s.id in store.favorites)"Убрать из избранного"else"В избранное",icon=Icons.Outlined.StarOutline,onClick={store.favorite(s.id);menu=null})
+   }
+   val report=runtime.failures[s.id]?:runtime.reports[s.id]
+   if(!report.isNullOrBlank())Txt(report,Modifier.padding(horizontal=8.dp),size=12,maxLines=8,color=if(s.id in runtime.failures)c.error else c.onSurfaceVariant)
+   Txt("Папки",Modifier.padding(start=8.dp,top=4.dp),size=12,bold=true)
+   Column(Modifier.clip(shape).background(c.surfaceContainerLow)){
+    store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})}
+    NothingRow("Новая папка",icon=Icons.Outlined.Add,onClick={edited=Folder("","",listOf(s.id));editor=true;menu=null})
+   }
+   Row(Modifier.fillMaxWidth().clip(shape).clickable{deleteServer=s;menu=null}.heightIn(min=52.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    Icon(Icons.Outlined.DeleteOutline,null,tint=c.error);Txt("Удалить сервер",size=15,color=c.error)
+   }
+  }
+ }
+ menu?.takeIf{!glass&&!nothingStyle}?.let{s->AppDialog(if(nothingStyle)nothingDisplayName(s.name)else s.name,{menu=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=12)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)};SettingRow("Проверить сервер",onClick={runtime.ping(s.id);menu=null});SettingRow("Переименовать",onClick={renameServer=s;menu=null});SettingRow("Редактировать JSON",onClick={jsonServer=s;menu=null});SettingRow("Удалить сервер",onClick={deleteServer=s;menu=null},trailing={VIcon(Icons.Outlined.DeleteOutline,null,tint=MaterialTheme.colorScheme.error)});ChoiceRow(if(s.id in store.favorites)"Убрать из избранного"else "В избранное",s.id in store.favorites,{store.favorite(s.id);menu=null});store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})};Action("Новая папка",Modifier.fillMaxWidth()){edited=Folder("","",listOf(s.id));editor=true;menu=null}}}
  reportServer?.let{s->AppDialog("Результат проверки",{reportServer=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=20)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)}}}
  renameServer?.let{server->ServerRenameDialog(server,store){renameServer=null}}
  deleteServer?.let{server->RpcAlert(title="Удалить сервер?",message=server.name,confirmLabel="Удалить",destructive=true,onDismiss={deleteServer=null},onConfirm={store.deleteServer(server.id);deleteServer=null})}

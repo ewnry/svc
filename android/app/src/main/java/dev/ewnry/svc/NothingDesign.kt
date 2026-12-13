@@ -166,22 +166,39 @@ internal enum class NothingDockStyle(val id:String,val title:String){
   return
  }
  val shape=if(style==NothingDockStyle.Dot)RoundedCornerShape(20.dp)else CircleShape
+ val reduced=LocalLook.current.reduced
+ val selected=rememberUpdatedState(tab)
+ val choose=rememberUpdatedState(onChoose)
+ val swipe=if(onChoose!=null&&style!=NothingDockStyle.Dot)Modifier.pointerInput(style){
+  var dx=0f
+  detectHorizontalDragGestures(onDragStart={dx=0f},onDragEnd={
+   if(kotlin.math.abs(dx)>=24.dp.toPx())choose.value?.invoke((selected.value+if(dx<0)1 else -1).coerceIn(0,2))
+  }){change,delta->change.consume();dx+=delta}
+ }else Modifier
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-  Row(Modifier.weight(1f).height(56.dp).clip(shape).background(c.surfaceContainerHighest)
-   .selectableGroup().padding(4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-   labels.forEachIndexed{i,label->
-    val active=i==tab
-    val expanded=style==NothingDockStyle.Expand&&active
-    val ink=when{expanded->Color.White;active&&style==NothingDockStyle.Drop->c.inverseOnSurface;active->c.onSurface;else->c.onSurfaceVariant}
-    val fill=when{expanded->Color(0xffbe1820);active&&style==NothingDockStyle.Drop->c.inverseSurface;else->Color.Transparent}
-    val select=if(onChoose!=null)Modifier.selectable(active,role=Role.Tab,onClick={onChoose(i)})else Modifier
-    Row(Modifier.weight(if(expanded)2.4f else 1f).fillMaxHeight().clip(CircleShape).background(fill).then(select),
-     horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
-     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
-      Icon(icons[i],if(expanded)null else label,Modifier.size(21.dp),ink)
-      if(style==NothingDockStyle.Dot)Box(Modifier.size(if(active)8.dp else 5.dp,4.dp).background(if(active)NothingRed else Color.Transparent,CircleShape))
+  BoxWithConstraints(Modifier.weight(1f).height(56.dp).clip(shape).background(c.surfaceContainerHighest)
+   .then(swipe).selectableGroup().padding(4.dp)){
+   val weights=labels.indices.map{i->
+    key(i){val weight by animateFloatAsState(if(style==NothingDockStyle.Expand&&tab==i)2.4f else 1f,if(reduced)snap()else tween(245),label="Dock width");weight}
+   }
+   val slot=(maxWidth-8.dp)/weights.sum()
+   val x by animateDpAsState((maxWidth-8.dp)/(if(style==NothingDockStyle.Expand)4.4f else 3f)*tab+4.dp*tab,if(reduced)snap()else tween(245),label="Dock slide")
+   val pillWidth=(maxWidth-8.dp)*if(style==NothingDockStyle.Expand)2.4f/4.4f else 1f/3f
+   if(style!=NothingDockStyle.Dot)Box(Modifier.offset(x=x).width(pillWidth).fillMaxHeight().background(if(style==NothingDockStyle.Expand)Color(0xffbe1820)else c.inverseSurface,CircleShape))
+   else Box(Modifier.offset(x=x).width(slot).fillMaxHeight().padding(bottom=4.dp),contentAlignment=Alignment.BottomCenter){Box(Modifier.size(8.dp,4.dp).background(NothingRed,CircleShape))}
+   Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+    labels.forEachIndexed{i,label->
+     val active=i==tab
+     val expanded=style==NothingDockStyle.Expand&&active
+     val ink by animateColorAsState(when{expanded->Color.White;active&&style==NothingDockStyle.Drop->c.inverseOnSurface;active->c.onSurface;else->c.onSurfaceVariant},if(reduced)snap()else tween(180),label="Dock ink")
+     val select=if(onChoose!=null)Modifier.selectable(active,role=Role.Tab,onClick={onChoose(i)})else Modifier
+     Row(Modifier.weight(weights[i]).fillMaxHeight().clip(CircleShape).then(select),
+      horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+      Icon(icons[i],label,Modifier.size(21.dp),ink)
+      AnimatedVisibility(expanded,enter=if(reduced)EnterTransition.None else fadeIn(tween(150,75))+expandHorizontally(tween(220)),exit=if(reduced)ExitTransition.None else fadeOut(tween(90))+shrinkHorizontally(tween(180))){
+       Text(L10n.text(label),Modifier.padding(start=5.dp).clearAndSetSemantics{},color=ink,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+      }
      }
-     if(expanded)Text(label,color=ink,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
    }
   }
@@ -396,7 +413,7 @@ private val NothingRed=Color(0xFFD71921)
  val c=MaterialTheme.colorScheme
  val fill by animateColorAsState(if(selected)c.surfaceContainerHighest else c.surfaceContainerLow,if(LocalLook.current.reduced)snap()else tween(180),label="Nothing server")
  Row(modifier.fillMaxWidth().padding(vertical=3.dp).clip(CircleShape).background(fill).selectable(selected,role=Role.RadioButton,onClick=onSelect).heightIn(min=70.dp).padding(start=12.dp,end=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-  NothingFlag(server.flag)
+  NothingFlag(server.flag,backplate=false)
   Column(Modifier.weight(1f)){Txt(nothingDisplayName(server.name),size=15,bold=selected);Txt(server.protocol,size=11,secondary=true,maxLines=1)}
   Row(verticalAlignment=Alignment.CenterVertically,content=actions)
  }
@@ -471,19 +488,19 @@ private val NothingRed=Color(0xFFD71921)
 private val emojiInNothing=Regex("""(?:[#*0-9]\uFE0F?\u20E3|[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\u231A\u231B\u23E9-\u23F3\u23F8-\u23FA\u2B05-\u2B07\u2B1B\u2B1C\u2B50\u2B55\uFE0E\uFE0F\u200D\x{E0020}-\x{E007F}])+""")
 internal fun nothingDisplayName(name:String):String=emojiInNothing.replace(name,"").replace(Regex("[ \t]{2,}")," ").trim().ifEmpty{"—"}
 
-@Composable private fun NothingFlag(flag:String){
+@Composable private fun NothingFlag(flag:String,backplate:Boolean=true){
  val code=remember(flag){nothingFlagCode(flag)}
  val context=androidx.compose.ui.platform.LocalContext.current
  val cells=remember(code,context){code?.let{NothingPixelFlags.get(context,it)}}
  if(cells==null){
   val ink=MaterialTheme.colorScheme.onSurface;val bg=MaterialTheme.colorScheme.surfaceContainerHighest
   Canvas(Modifier.size(38.dp)){
-   drawCircle(bg);val u=size.width/10
+   if(backplate)drawCircle(bg);val u=size.width/10
    listOf("1111111","1010001","1111111","0000000","1111111","1010001","1111111").forEachIndexed{y,row->row.forEachIndexed{x,dot->if(dot=='1')drawCircle(ink,u*.36f,Offset(u*(x+2),u*(y+2)))}}
   };return
  }
  Canvas(Modifier.size(38.dp)){
-  drawCircle(Color(0xFF141414))
+  if(backplate)drawCircle(Color(0xFF141414))
   val u=size.width/8
   for(y in 0..6)for(x in 0..6)if((x-3)*(x-3)+(y-3)*(y-3)<=11){
    drawCircle(Color(cells[y*7+x]),u*.43f,Offset(u*(x+1),u*(y+1)))
@@ -520,8 +537,27 @@ private fun nothingFlagCode(flag:String):String?=if(flag.length==2&&flag.all{it.
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){NothingLabel("Авто",Color.White.copy(alpha=.83f));NothingIcon(Icons.Outlined.FlashOn,null,Modifier.size(22.dp),Color.White)}
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom,horizontalArrangement=Arrangement.spacedBy(10.dp)){
    Column(Modifier.weight(1f)){Txt("Самый быстрый",size=17,bold=true,color=Color.White);Txt(if(running)"Идёт замер · нажмите для отмены" else server?.name?.let(::nothingDisplayName)?:"Найти и подключить",size=12,color=Color.White.copy(alpha=.86f))}
-   if(ping!=null){NothingNumber(ping.toString(),42,color=Color.White);NothingLabel("мс",Color.White)}
+   if(ping!=null){NothingFastestPing(ping);NothingLabel("мс",Color.White)}
   }
+ }
+}
+
+@Composable private fun NothingFastestPing(ping:Int){
+ val reduced=LocalLook.current.reduced
+ val digits=ping.coerceAtLeast(0).toString()
+ Row(Modifier.clearAndSetSemantics{contentDescription="$ping мс"},horizontalArrangement=Arrangement.spacedBy(4.dp)){
+  digits.forEachIndexed{i,digit->key(digits.length-i){
+   val transition=updateTransition(digit,label="Ping digit")
+   val alpha=List(54){index->
+    transition.animateFloat(transitionSpec={if(reduced)snap()else tween(165,delayMillis=(index%6)*12)},label="Ping dot"){
+     if(numerals[it-'0'][index/6][index%6]=='1')1f else 0f
+    }
+   }
+   Canvas(Modifier.size(25.dp,40.dp)){
+    val u=minOf(size.width/6,size.height/9)
+    alpha.forEachIndexed{j,a->if(a.value>0f)drawCircle(Color.White.copy(alpha=a.value),u*.45f,Offset((j%6+.5f)*u,(j/6+.5f)*u))}
+   }
+  }}
  }
 }
 
