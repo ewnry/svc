@@ -37,7 +37,7 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.backdrop.shadow.InnerShadow
 import kotlin.math.*
 
-data class Look(val glass:Boolean=false,val dark:Boolean=false,val blur:Float=20f,val refraction:Float=16f,val material:String="Blur",val reduced:Boolean=false)
+data class Look(val glass:Boolean=false,val dark:Boolean=false,val blur:Float=20f,val refraction:Float=16f,val material:String="Blur",val reduced:Boolean=false,val nothing:Boolean=false)
 val LocalLook=staticCompositionLocalOf{Look()}
 val LocalSource=staticCompositionLocalOf<LayerBackdrop?>{null}
 val Inter:FontFamily @Composable get()=GlassFont
@@ -46,12 +46,12 @@ val Inter:FontFamily @Composable get()=GlassFont
  val context=LocalContext.current;val dark=when(store.theme){"light"->false;"dark"->true;else->isSystemInDarkTheme()}
  val base=if(dark)dynamicDarkColorScheme(context)else dynamicLightColorScheme(context)
  val colors=if(store.accent=="system")base else runCatching{val roles=com.google.android.material.color.MaterialColors.getColorRoles(android.graphics.Color.parseColor(store.accent),!dark);base.copy(primary=Color(roles.accent),onPrimary=Color(roles.onAccent),primaryContainer=Color(roles.accentContainer),onPrimaryContainer=Color(roles.onAccentContainer))}.getOrDefault(base)
- val glass=store.design=="glassy";val glassColors=if(store.accent=="system")colors.copy(primary=if(dark)Color(0xFF0A84FF)else Color(0xFF007AFF),onPrimary=Color.White)else colors;val scheme=if(glass)glassColors.copy(background=if(dark)Color(0xFF000000)else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerLow=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerHigh=if(dark)Color(0xFF242426)else Color(0xFFF8F8FC),surfaceContainerHighest=if(dark)Color(0xFF303033)else Color(0xFFE6E6EB),onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F),outline=if(dark)Color(0xFF64646B)else Color(0xFF9A9AA2))else colors
- val source=rememberLayerBackdrop();val look=Look(glass,dark,store.blur,store.refraction,store.liquid,store.reduceMotion)
+ val nothing=store.design=="nothing";val glass=store.design=="glassy";val glassColors=if(store.accent=="system")colors.copy(primary=if(dark)Color(0xFF0A84FF)else Color(0xFF007AFF),onPrimary=Color.White)else colors;val scheme=if(nothing)nothingColors(dark)else if(glass)glassColors.copy(background=if(dark)Color(0xFF000000)else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerLow=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerHigh=if(dark)Color(0xFF242426)else Color(0xFFF8F8FC),surfaceContainerHighest=if(dark)Color(0xFF303033)else Color(0xFFE6E6EB),onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F),outline=if(dark)Color(0xFF64646B)else Color(0xFF9A9AA2))else colors
+ val source=rememberLayerBackdrop();val look=Look(glass,dark,store.blur,store.refraction,store.liquid,store.reduceMotion,nothing)
  val materialRevision=store.materialRevision
- val materialUi=remember(store,materialRevision){MaterialUi.read(store)}
+ val materialUi=remember(store,materialRevision,nothing){if(nothing)MaterialUi()else MaterialUi.read(store)}
  val chosenFont=rememberAppFont(store)
- val selectedFont=if(!glass&&materialUi.typography=="standard")FontFamily.SansSerif else chosenFont
+ val selectedFont=chosenFont
  CompositionLocalProvider(LocalAppFont provides selectedFont,LocalMaterialUi provides materialUi){
  MaterialTheme(colorScheme=scheme,typography=if(glass)Typography(displaySmall=Typography().displaySmall.copy(fontFamily=Inter,fontSize=34.sp,lineHeight=41.sp,fontWeight=FontWeight.Bold),
 headlineLarge=Typography().headlineLarge.copy(fontFamily=Inter,fontSize=34.sp,lineHeight=41.sp,fontWeight=FontWeight.Bold),
@@ -83,6 +83,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun VIcon(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String?,modifier:Modifier=Modifier,tint:Color=LocalContentColor.current){
+ if(LocalLook.current.nothing){NothingIcon(icon,label,modifier,tint);return}
  if(!LocalLook.current.glass){Icon(icon,label?.let(L10n::text),modifier.size(24.dp),tint);return}
  GSymbol(icon,label,modifier,tint)
 }
@@ -94,20 +95,23 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
   val style=when{size>=30->typography.headlineLarge;size>=24->typography.headlineSmall;size>=20->typography.titleLarge;size>=17->typography.bodyLarge;size>=15->typography.bodyLarge;size>=13->typography.bodyMedium;else->typography.bodySmall}
   LocalizedText(text,modifier,style=if(bold)style.copy(fontWeight=FontWeight.Medium)else style,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,maxLines=maxLines,overflow=TextOverflow.Ellipsis);return
  }
- LocalizedText(text,modifier,fontSize=size.sp,lineHeight=(size+5).sp,fontWeight=if(bold)FontWeight.SemiBold else FontWeight.Normal,fontFamily=GlassFont,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,maxLines=maxLines,overflow=TextOverflow.Ellipsis,letterSpacing=if(LocalLook.current.glass)(-.3).sp else 0.sp)
+ LocalizedText(text,modifier,fontSize=size.sp,lineHeight=(size+5).sp,fontWeight=if(bold)FontWeight.SemiBold else FontWeight.Normal,fontFamily=if(LocalLook.current.nothing)LocalAppFont.current else GlassFont,color=if(color!=Color.Unspecified)color else if(secondary)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,maxLines=maxLines,overflow=TextOverflow.Ellipsis,letterSpacing=if(LocalLook.current.glass)(-.3).sp else 0.sp)
 }
 
 @Composable fun SmallButton(icon:androidx.compose.ui.graphics.vector.ImageVector,label:String,onClick:()->Unit){
+ if(LocalLook.current.nothing){NothingButton(icon,label,onClick);return}
  if(LocalLook.current.glass){GIconButton(icon,label,onClick);return}
  IconButton(onClick,Modifier.size(48.dp)){VIcon(icon,label)}
 }
 
 @Composable fun Panel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
  if(LocalLook.current.glass){Box(modifier){GGroup(content=content)};return}
+ if(LocalLook.current.nothing){Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),content=content);return}
  MaterialPanel(modifier,content)
 }
 
 @Composable fun SettingRow(title:String,subtitle:String?=null,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,value:String?=null,onClick:(()->Unit)?=null,trailing:(@Composable ()->Unit)?=null){
+ if(LocalLook.current.nothing){NothingRow(title,subtitle,icon,value,onClick,trailing);return}
  if(LocalLook.current.glass){GRow(title,subtitle,icon,value,onClick,trailing);return}
  if(LocalMaterialUi.current.rows=="standard"){MaterialSettingRow(title,subtitle,icon,value,onClick,trailing);return}
  Row(Modifier.fillMaxWidth().then(if(onClick!=null)Modifier.clickable(onClick=onClick)else Modifier).heightIn(min=64.dp).padding(horizontal=16.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
@@ -117,10 +121,11 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
  }
 }
 
-@Composable fun Sep(){HorizontalDivider(Modifier.padding(start=16.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))}
+@Composable fun Sep(){if(LocalLook.current.nothing)return;HorizontalDivider(Modifier.padding(start=16.dp),thickness=.5.dp,color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))}
 
 @Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit){AppSwitch(checked,onChange,true)}
 @Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit,enabled:Boolean){
+ if(LocalLook.current.nothing){NothingToggle(checked,onChange,enabled);return}
  if(LocalLook.current.glass)GSwitch(checked,onChange,enabled)else Switch(checked,onChange,enabled=enabled)
 }
 
@@ -136,6 +141,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun LiquidNavigation(tab:Int,onChoose:(Int)->Unit){
+ if(LocalLook.current.nothing){NothingDock(tab,onChoose);return}
  if(LocalLook.current.glass){RpcLiquidDock(tab,onChoose)}else{SvcMaterialDock(tab,onChoose)}
  return
  val look=LocalLook.current
@@ -163,6 +169,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 @Composable fun DemoNotice(){Txt("Предпросмотр · демонстрационные данные",Modifier.fillMaxWidth().padding(vertical=6.dp),size=11,secondary=true,maxLines=1)}
 
 @Composable fun AppDialog(title:String,onDismiss:()->Unit,content:@Composable ColumnScope.()->Unit){
+ if(LocalLook.current.nothing){NothingDialog(title,onDismiss,content);return}
  if(LocalLook.current.glass){RpcSheet(title,onDismiss,content);return}
  if(LocalLook.current.glass){androidx.compose.ui.window.Dialog(onDismiss,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){Column(Modifier.fillMaxWidth().padding(24.dp).widthIn(max=360.dp).heightIn(max=620.dp).chrome(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha=.80f),RoundedCornerShape(32.dp)).clip(RoundedCornerShape(32.dp)).verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Box(Modifier.fillMaxWidth().padding(top=6.dp,bottom=8.dp),contentAlignment=Alignment.Center){Txt(title,size=17,bold=true,maxLines=2)};content()}}}
  else AlertDialog(onDismiss,title={LocalizedText(title)},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp),content=content)},confirmButton={TextButton(onDismiss){LocalizedText("Закрыть")}})
@@ -196,6 +203,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun AppField(value:String,onChange:(String)->Unit,label:String,placeholder:String="",secret:Boolean=false){
+ if(LocalLook.current.nothing){NothingField(value,onChange,label,placeholder,secret=secret);return}
  if(!LocalLook.current.glass){MaterialInputField(value,onChange,label,placeholder,secret);return}
  val colors=MaterialTheme.colorScheme
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -207,6 +215,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun Action(label:String,modifier:Modifier=Modifier,enabled:Boolean=true,onClick:()->Unit){
+ if(LocalLook.current.nothing){NothingAction(label,modifier,enabled,onClick);return}
  if(LocalLook.current.glass){GButton(label,onClick,modifier,enabled=enabled);return}
  if(!LocalLook.current.glass){MaterialAction(label,modifier,enabled,onClick);return}
  val c=MaterialTheme.colorScheme;val interaction=remember{MutableInteractionSource()};val pressed by interaction.collectIsPressedAsState();val scale by animateFloatAsState(if(pressed).97f else 1f,spring(.9f,650f),label="action press")
@@ -214,5 +223,6 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun RpcToggle(checked:Boolean,onChange:(Boolean)->Unit){
+ if(LocalLook.current.nothing){NothingToggle(checked,onChange,true);return}
  if(LocalLook.current.glass)GSwitch(checked,onChange)else Switch(checked,onChange)
 }

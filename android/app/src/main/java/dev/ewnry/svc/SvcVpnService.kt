@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.collectLatest
 import libv2ray.*
 
 object VpnStatus{
+ val rates=MutableStateFlow<Pair<Long,Long>?>(null)
  val state=MutableStateFlow("disconnected")
  val connectionAttempt=MutableStateFlow(0)
  val error=MutableStateFlow("")
@@ -27,6 +28,7 @@ class SvcVpnService:VpnService(){
  private val scope=CoroutineScope(SupervisorJob()+dispatcher)
  private var startJob:Job?=null
  private var healthJob:Job?=null
+ private var ratesJob:Job?=null
  private var networkJob:Job?=null
  private var rootWatchJob:Job?=null
  private var reconfigureJob:Job?=null
@@ -146,6 +148,10 @@ class SvcVpnService:VpnService(){
     if(settings.localProxy)config=LocalSocks.configure(config,settings.proxyOnly)
     if(settings.product=="SVC")config=LanSharing.configure(config,settings)
     if(settings.product=="SVC")config=ConnectionEvidence.configure(config)
+    if(settings.product=="SVC")config=org.json.JSONObject(config).apply{
+     put("stats",org.json.JSONObject());val policy=optJSONObject("policy")?:org.json.JSONObject();val system=policy.optJSONObject("system")?:org.json.JSONObject()
+     system.put("statsOutboundUplink",true).put("statsOutboundDownlink",true);put("policy",policy.put("system",system))
+    }.toString()
     phase="core";retryConnection("core"){controller.startLoop(config,descriptor)};ensureActive();VpnStatus.blocking.value=false;check(controller.isRunning){"Ядро не запустилось"}
     phase="probe"
     if(!settings.expert||ExpertConfig.flag(settings,"expertCheckOnConnect",true)){
@@ -167,6 +173,17 @@ class SvcVpnService:VpnService(){
     dpiSession?.let{session->dpiWatchJob=scope.launch{session.awaitClosed();if(!stopping){VpnStatus.error.value="DPI остановлен. Подключитесь повторно.";withContext(Dispatchers.Main){shutdown(failed=true)}}}}
     if(stopping)throw CancellationException()
     VpnStatus.routingMode.value=settings.mode;VpnStatus.started.value=SystemClock.elapsedRealtime();update("connected");VpnControl.showNotification(this@SvcVpnService,"connected")
+    if(settings.product=="SVC")ratesJob=scope.launch{
+     var last=SystemClock.elapsedRealtime()
+     while(isActive){
+      delay(1000);val now=SystemClock.elapsedRealtime();val dt=(now-last).coerceAtLeast(1);last=now
+      VpnStatus.rates.value=runCatching{
+       var up=0L;var down=0L
+       controller.queryAllOutboundTrafficStats().split(';').forEach{row->val fields=row.split(',');if(fields.size==3){val bytes=fields[2].toLongOrNull()?:0L;when(fields[1]){"uplink"->up+=bytes;"downlink"->down+=bytes}}}
+       (down*1000/dt) to (up*1000/dt)
+      }.getOrNull()
+     }
+    }
     healthJob=scope.launch{
      while(isActive&&!stopping){
       if(!controller.isRunning){VpnStatus.error.value="Ядро VPN остановилось";withContext(Dispatchers.Main){shutdown(failed=true)};break}
@@ -203,6 +220,7 @@ class SvcVpnService:VpnService(){
  private fun shutdown(failed:Boolean=false){
   if(stopping||cleanupDone)return
   val starting=startJob
+  ratesJob?.cancel();ratesJob=null;VpnStatus.rates.value=null
   stopping=true;dpiWatchJob?.cancel();dpiWatchJob=null;startJob?.cancel();healthJob?.cancel();healthJob=null;networkJob?.cancel();networkJob=null;rootWatchJob?.cancel();rootWatchJob=null;update("stopping")
   // VpnService remains system-bound: stopSelf alone does not close its TUN.
   val settings=UiStore(this,restoreProfiles=false)

@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  var open by remember{mutableStateOf(false)};val context=androidx.compose.ui.platform.LocalContext.current
  fun select(product:String){if(store.product!=product){DpiChecks.stop();if(VpnControl.active())VpnControl.stop(context);store.text("product",product)};open=false}
  Box(modifier){
-  Row(Modifier.clickable(enabled=!LocalHomePreview.current){open=true}.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically){Txt(store.product,size=size,bold=true);VIcon(Icons.Outlined.ExpandMore,null,Modifier.padding(start=5.dp).size(20.dp))}
+  Row(Modifier.clickable(enabled=!LocalHomePreview.current){open=true}.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically){if(LocalLook.current.nothing)NothingTitle(if(store.product=="SDP")"sdp(1)"else"link(1)")else Txt(store.product,size=size,bold=true);VIcon(Icons.Outlined.ExpandMore,null,Modifier.padding(start=5.dp).size(20.dp))}
   if(LocalLook.current.glass)RpcGlassMenu(open,{open=false}){GMenuItem("SVC · VPN",Icons.Outlined.VpnKey,selected=store.product=="SVC"){select("SVC")};GMenuItem("SDP · DPI",Icons.Outlined.Public,selected=store.product=="SDP"){select("SDP")}}
   else if(open)AppDialog("Режим приложения",{open=false}){ChoiceRow("SVC · VPN",store.product=="SVC",{select("SVC")});ChoiceRow("SDP · DPI",store.product=="SDP",{select("SDP")})}
  }
@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
  val strategy=DpiCatalog.selected(store);val collections=remember(store){DpiCollections(store)};val results by DpiChecks.results.collectAsState();val checking by DpiChecks.current.collectAsState();val preview=LocalHomePreview.current
  val value=Server(strategy.id,collections.name(strategy),"",strategy.origin,if(strategy.engine=="tgws")"MTProto"else if(strategy.engine=="zapret2")"Root · ${strategy.traffic.uppercase()}"else"ByeDPI",null)
  val glass=LocalLook.current.glass
+ if(LocalLook.current.nothing){NothingHomeServer(value,onClick,"Выбранная стратегия");return}
  Column{
  if(!glass&&LocalMaterialUi.current.navigation!="pill"){
   MaterialHomeServerCard(value,onClick,{if(!preview)DpiChecks.run(store,listOf(strategy))},checking==strategy.id&&!preview,label="Выбранная стратегия",leading={DpiEngineBadge(strategy)}){Txt(results[strategy.id]?.let{"${it.passed}/${it.total}"}?:"—",size=12)}
@@ -86,15 +87,19 @@ import kotlinx.coroutines.launch
  Column(Modifier.fillMaxSize()){
   if(!glass)PageHeader("Стратегии")
   if(glass)GlassServerHeader(title,store,folder,query,{query=it},header.compact,{header.expand()},false,{sourcePicker=true},{edited=folder;editor=true},{edited=null;editor=true},sortPicker,{sortPicker=true},{sortPicker=false},{collections.sort(it);sortPicker=false},{},{checkSettings=true;sortPicker=false},{DpiChecks.run(store,list,auto=true)},{if(checking==null)DpiChecks.run(store,list)else DpiChecks.stop()},list.size,presentation)
+  else if(LocalLook.current.nothing)NothingServerHeader(store,title,query,{query=it},list.size,{sourcePicker=true},{sortPicker=true},{if(folder!=null){edited=folder;editor=true}else folderPicker=true},{DpiChecks.run(store,list,auto=true)},{if(checking==null)DpiChecks.run(store,list)else DpiChecks.stop()},presentation)
   else MaterialServersHeader(store,title,folder,query,{query=it},list.size,{sourcePicker=true},{edited=folder;editor=true},{edited=null;editor=true},false,sortPicker,{sortPicker=true},{sortPicker=false},{collections.sort(it);sortPicker=false},{},{checkSettings=true;sortPicker=false},{DpiChecks.run(store,list,auto=true)},{if(checking==null)DpiChecks.run(store,list)else DpiChecks.stop()},presentation)
-  key(query,collections.origin,collections.collection,collections.sort){LazyColumn(Modifier.weight(1f).then(if(glass)Modifier.nestedScroll(connection)else Modifier).padding(horizontal=if(glass)20.dp else 0.dp),state=listState,contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
+  key(query,collections.origin,collections.collection,collections.sort){LazyColumn(Modifier.weight(1f).then(if(glass)Modifier.nestedScroll(connection)else Modifier).padding(horizontal=if(glass||LocalLook.current.nothing)20.dp else 0.dp),state=listState,contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
    if(list.isEmpty())item{Txt("Ничего не найдено",Modifier.padding(vertical=24.dp),size=16,secondary=true)}
    items(list,key={it.id}){s->
     val result=results[s.id]
     if(!glass){
      val view=Server(s.id,collections.name(s),"",s.origin,if(s.engine=="tgws")"MTProto"else if(s.engine=="zapret2")"Root · ${s.traffic.uppercase()}"else "ByeDPI",null)
-     MaterialServerListItem(view,s.id==selected,Modifier.animateItem(),onSelect={store.text("dpiStrategy",s.id)},checking=checking==s.id,ping={Txt(result?.let{"${it.passed}/${it.total}"}?:"—",size=12)},onPing={if(results[s.id]!=null)report=s else DpiChecks.run(store,listOf(s))},onMore={menu=s})
-     androidx.compose.material3.HorizontalDivider(Modifier.padding(start=72.dp))
+     if(LocalLook.current.nothing)NothingServerRow(view,s.id==selected,Modifier.animateItem(),{store.text("dpiStrategy",s.id)}){
+      Box(Modifier.size(44.dp).clickable{if(result!=null)report=s else DpiChecks.run(store,listOf(s))}.semantics{contentDescription=L10n.text("Проверить стратегию")},contentAlignment=Alignment.Center){if(checking==s.id)AppActivityIndicator(Modifier.size(15.dp))else Txt(result?.let{"${it.passed}/${it.total}"}?:"—",size=12,secondary=true)}
+      NothingButton(Icons.Outlined.MoreHoriz,"Действия ${view.name}"){menu=s}
+     }else MaterialServerListItem(view,s.id==selected,Modifier.animateItem(),onSelect={store.text("dpiStrategy",s.id)},checking=checking==s.id,ping={Txt(result?.let{"${it.passed}/${it.total}"}?:"—",size=12)},onPing={if(results[s.id]!=null)report=s else DpiChecks.run(store,listOf(s))},onMore={menu=s})
+     if(!LocalLook.current.nothing)androidx.compose.material3.HorizontalDivider(Modifier.padding(start=72.dp))
     }else{
     Row(Modifier.fillMaxWidth().animateItem().height(58.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(if(glass)13.dp else 18.dp)).background(if(s.id==selected)MaterialTheme.colorScheme.onSurface.copy(alpha=if(glass).08f else .05f)else Color.Transparent).clickable{store.text("dpiStrategy",s.id)}.padding(start=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
      DpiEngineBadge(s)
@@ -153,16 +158,27 @@ import kotlinx.coroutines.launch
  if(checkSettings){DpiCheckSettings(store){checkSettings=false};return}
  val scope=rememberCoroutineScope();var verifying by remember{mutableStateOf(false)};var rootError by remember{mutableStateOf(false)};var dns by remember{mutableStateOf(store.preference("dpiDns","https+local://1.1.1.1/dns-query"))}
  LaunchedEffect(Unit){if(store.dpiBackend=="Root"){verifying=true;if(!DpiRootAccess.verify()){store.text("dpiBackend","Обычный");rootError=true};verifying=false}}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp+LocalFloatingDockInset.current),verticalArrangement=Arrangement.spacedBy(16.dp)){
-  PageHeader("Настройки")
-  Panel{SettingRow("Root-режим",icon=Icons.Outlined.VpnKey,trailing={AppSwitch(store.dpiBackend=="Root",{enabled->
+ @Composable fun network(){
+  SettingRow("Root-режим",icon=Icons.Outlined.VpnKey,trailing={AppSwitch(store.dpiBackend=="Root",{enabled->
    if(verifying)return@AppSwitch
    if(!enabled){DpiChecks.stop();store.text("dpiBackend","Обычный");if(DpiCatalog.all(store.appContext).any{it.id==store.dpiStrategy&&it.engine=="zapret2"})store.text("dpiStrategy",DpiCatalog.all(store.appContext).first{it.engine!="zapret2"}.id)}
    else if(!verifying){verifying=true;scope.launch{val granted=DpiRootAccess.verify();verifying=false;if(granted)store.text("dpiBackend","Root")else rootError=true}}
-  },enabled=!verifying)});if(DpiCatalog.selected(store).engine=="byedpi"){Sep();SettingChoice("DNS",listOf("https+local://1.1.1.1/dns-query" to "Cloudflare","https+local://8.8.8.8/dns-query" to "Google"),dns){dns=it;store.text("dpiDns",it)}}}
-  if(rootError)AppDialog("Нужен root-доступ",{rootError=false}){Txt("Разрешите SVC доступ в менеджере root и попробуйте снова.",size=15,maxLines=4)}
+  },enabled=!verifying)});if(DpiCatalog.selected(store).engine=="byedpi"){Sep();SettingChoice("DNS",listOf("https+local://1.1.1.1/dns-query" to "Cloudflare","https+local://8.8.8.8/dns-query" to "Google"),dns){dns=it;store.text("dpiDns",it)}}
+ }
+ if(LocalLook.current.nothing){
+  NothingSettingsPage{
+   NothingSettingsSection("01","Интерфейс"){NothingRow("Оформление",value="Nothing",onClick={open("appearance")});LanguageChoiceRow()}
+   NothingSettingsSection("02","Сеть"){network();NothingRow("Проверка стратегий",onClick={checkSettings=true})}
+   NothingSettingsSection("03","Приложение"){NothingRow("Обновления",onClick={open("updates")});NothingRow("О приложении",onClick={open("about")})}
+   Txt("DPI не меняет внешний IP. Доступность зависит от сети и выбранной стратегии.",Modifier.padding(top=16.dp),size=13,secondary=true,maxLines=4)
+  }
+ }else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp+LocalFloatingDockInset.current),verticalArrangement=Arrangement.spacedBy(16.dp)){
+  PageHeader("Настройки")
+  Panel{network()}
   Panel{SettingRow("Проверка стратегий",icon=Icons.Outlined.Tune,onClick={checkSettings=true})}
   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,onClick={open("appearance")});Sep();LanguageChoiceRow();Sep();SettingRow("Обновления",icon=Icons.Outlined.Refresh,onClick={open("updates")});Sep();SettingRow("О приложении",icon=Icons.Outlined.Info,onClick={open("about")})}
   Txt("DPI не меняет внешний IP. Доступность зависит от сети и выбранной стратегии.",size=13,secondary=true,maxLines=4)
  }
+  if(rootError)AppDialog("Нужен root-доступ",{rootError=false}){Txt("Разрешите SVC доступ в менеджере root и попробуйте снова.",size=15,maxLines=4)}
+
 }

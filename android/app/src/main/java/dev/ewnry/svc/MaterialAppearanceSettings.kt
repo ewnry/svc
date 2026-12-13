@@ -56,6 +56,10 @@ import androidx.compose.ui.unit.dp
     DesignTile("Material",false,store.design=="material",Modifier.weight(1f)){store.text("design","material")}
     DesignTile("Glassy",true,store.design=="glassy",Modifier.weight(1f)){store.text("design","glassy")}
    }
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    DesignTile("Nothing",false,store.design=="nothing",Modifier.weight(1f)){store.text("design","nothing")}
+    Spacer(Modifier.weight(1f))
+   }
   }
   Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
    LocalizedText("Цветовая тема",Modifier.padding(horizontal=4.dp),style=MaterialTheme.typography.titleSmall,color=MaterialTheme.colorScheme.primary)

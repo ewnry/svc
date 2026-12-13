@@ -32,6 +32,10 @@ import androidx.compose.ui.unit.dp
                 DesignPreview(remote,"Material",false,design=="material",Modifier.weight(1f)){remote.setDesign("material")}
                 DesignPreview(remote,"Glassy",true,design=="glassy",Modifier.weight(1f)){remote.setDesign("glassy")}
             }}
+            item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp)){
+                DesignPreview(remote,"Nothing",false,design=="nothing",Modifier.weight(1f)){remote.setDesign("nothing")}
+                Spacer(Modifier.weight(1f))
+            }}
         }
         "Цветовая тема"->GPage("Цветовая тема"){
             item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp)){
@@ -85,7 +89,7 @@ import androidx.compose.ui.unit.dp
 @Composable private fun DesignPreview(remote:Remote,title:String,glass:Boolean,selected:Boolean,modifier:Modifier=Modifier,previewDark:Boolean=LocalRpcLook.current.dark,onClick:()->Unit){
     Column(modifier,horizontalAlignment=Alignment.CenterHorizontally){
         Box(Modifier.fillMaxWidth().aspectRatio(.59f).border(if(selected)2.dp else 1.dp,if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha=.14f),RoundedCornerShape(26.dp)).padding(5.dp).clip(RoundedCornerShape(21.dp))){
-            Layout(content={RealAppearancePreview(remote,glass,previewDark)},modifier=Modifier.fillMaxSize()){measurables,constraints->
+            Layout(content={RealAppearancePreview(remote,glass,previewDark,nothing=title=="Nothing")},modifier=Modifier.fillMaxSize()){measurables,constraints->
                 val actualWidth=360.dp.roundToPx();val scale=constraints.maxWidth.toFloat()/actualWidth
                 val actualHeight=(constraints.maxHeight/scale).toInt()
                 val screen=measurables.single().measure(Constraints.fixed(actualWidth,actualHeight))
@@ -98,13 +102,15 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable private fun RealAppearancePreview(remote:Remote,glass:Boolean,dark:Boolean){
+@Composable private fun RealAppearancePreview(remote:Remote,glass:Boolean,dark:Boolean,nothing:Boolean=false){
     val context=LocalContext.current;val accent by remote.accent.collectAsState();val source=rememberLayerBackdrop()
     val dynamic=if(dark)dynamicDarkColorScheme(context)else dynamicLightColorScheme(context)
     val base=accentPalette(dynamic,accent,dark)
-    val colors=if(!glass)base else base.copy(background=if(dark)Color.Black else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F))
+    val colors=if(nothing)nothingColors(dark)else if(!glass)base else base.copy(background=if(dark)Color.Black else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F))
     val look=LocalRpcLook.current.copy(glassy=glass,dark=dark,reduceMotion=true)
-    MaterialTheme(colorScheme=colors){CompositionLocalProvider(LocalRpcLook provides look,LocalBackdrop provides source){
+    val font=if(glass)rememberAppFont(remote.store)else defaultAppFont(if(nothing)"nothing"else"material")
+    val materialUi=MaterialUi.read(remote.store)
+    MaterialTheme(colorScheme=colors,typography=Typography().withAppFont(font)){CompositionLocalProvider(LocalRpcLook provides look,LocalBackdrop provides source,LocalLook provides Look(glass=glass,dark=dark,reduced=true,nothing=nothing),LocalAppFont provides font,LocalMaterialUi provides materialUi){
         Box(Modifier.fillMaxSize().background(colors.background)){
             if(glass){
                 GlassWallpaper(remote,Modifier.rpcBackdropSource(),notifyReady=false)
@@ -112,10 +118,9 @@ import androidx.compose.ui.unit.dp
                 Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.Computer,"",{});Spacer(Modifier.weight(1f));GIconButton(Icons.Outlined.MoreHoriz,"",{})}
                 Box(Modifier.align(Alignment.BottomCenter)){GlassTabBar(4){}}
             }else{
-                Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
-                    Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceContainerHigh){Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){LocalizedText("Настройки",style=MaterialTheme.typography.titleLarge);LocalizedText("192.168.0.103",style=MaterialTheme.typography.labelMedium)};VIcon(Icons.Outlined.Computer,null);Spacer(Modifier.width(16.dp));VIcon(Icons.Outlined.MoreHoriz,null)}}
-                    Box(Modifier.weight(1f)){SettingsPanel(remote)}
-                    RpcDock(4){}
+                Column(Modifier.fillMaxSize()){
+                    Box(Modifier.weight(1f)){RpcSettings(remote.store,{})}
+                    LiquidNavigation(2){}
                 }
             }
         }

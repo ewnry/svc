@@ -19,7 +19,7 @@ data class HomePresentation(val style:String,val shape:String,val position:Strin
 val LocalHomePresentation=staticCompositionLocalOf<HomePresentation?>{null}
 val LocalHomePreview=staticCompositionLocalOf{false}
 val LocalHomePreviewState=staticCompositionLocalOf{"connected"}
-fun homeStyles(glass:Boolean)=if(glass)listOf("classic" to "Классический","compact" to "Плавающий")else listOf("classic" to "Классический","orbit" to "Орбита","compact" to "Компактный")
+fun homeStyles(glass:Boolean)=if(glass)listOf("classic" to "Классический","compact" to "Плавающий")else listOf("expressive" to "Expressive","classic" to "Классический","orbit" to "Орбита","compact" to "Компактный")
 fun homeDefaults(style:String,glass:Boolean)=when(style){
  "compact"->HomePresentation(style,if(glass)"circle"else"square","bottom")
  "orbit"->HomePresentation(style,"circle","bottom")
@@ -28,7 +28,7 @@ fun homeDefaults(style:String,glass:Boolean)=when(style){
 fun homeKey(store:UiStore,key:String)="home:${store.design}:$key"
 @Composable fun homeStyle(store:UiStore):String{
  store.homeRevision
- val saved=LocalHomePresentation.current?.style?:store.preference(homeKey(store,"style"),"classic")
+ val saved=LocalHomePresentation.current?.style?:store.preference(homeKey(store,"style"),if(LocalLook.current.glass)"classic"else"expressive")
  return saved.takeIf{key->homeStyles(LocalLook.current.glass).any{it.first==key}}?:"classic"
 }
 @Composable fun homeShape(store:UiStore):String=homeDefaults(homeStyle(store),LocalLook.current.glass).shape
@@ -38,8 +38,10 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
  else->if(glass)CircleShape else RoundedCornerShape(topStart=68.dp,topEnd=68.dp,bottomEnd=24.dp,bottomStart=68.dp)
 }
 
-@Composable fun ConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit,servers:()->Unit={}){
+@Composable fun ConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit,servers:()->Unit={},add:(()->Unit)?=null){
+ if(LocalLook.current.nothing){NothingHome(store,tunnel,connect,servers,add);return}
  val style=homeStyle(store)
+ if(!LocalLook.current.glass&&style=="expressive"){ExpressiveHome(store,tunnel,connect,servers,add);return}
  Column(Modifier.fillMaxSize()){
   Box(Modifier.weight(1f)){
    BoxWithConstraints(Modifier.fillMaxSize()){

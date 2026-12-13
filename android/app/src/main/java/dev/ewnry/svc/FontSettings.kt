@@ -23,15 +23,19 @@ import java.util.UUID
 
 internal object AppFonts { var revision by mutableIntStateOf(0) }
 internal val LocalAppFont=staticCompositionLocalOf { InterFont }
+private val GoogleSansFont=FontFamily(Font(R.font.svc_google_sans))
+internal fun defaultAppFont(design:String)=when(design){"nothing"->NothingGeist;"glassy"->InterFont;else->GoogleSansFont}
+private fun defaultAppFontName(design:String)=when(design){"nothing"->"Geist";"glassy"->"Inter";else->"Google Sans"}
 internal fun appFontLabel(store:UiStore):String{
  AppFonts.revision
- val selected=store.preference("appFont","inter")
+ val selected=store.preference("appFont","default")
  if(selected.startsWith("user:"))return PersonalLibrary.items(store.appContext,"fonts").firstOrNull{it.id==selected.substringAfter(':')}?.name?:"Inter"
- return when(selected){"onest"->"Onest";"system"->"Системный";"serif"->"Serif";"mono"->"Monospace";"custom"->"Свой шрифт";else->"Inter"}
+ return when(selected){"default"->defaultAppFontName(store.design);"onest"->"Onest";"system"->"Системный";"serif"->"Serif";"mono"->"Monospace";"custom"->"Свой шрифт";else->"Inter"}
 }
 @Composable internal fun rememberAppFont(store:UiStore):FontFamily{
  val revision=AppFonts.revision
- return remember(store,revision){val selected=store.preference("appFont","inter");if(selected.startsWith("user:")){runCatching{val item=PersonalLibrary.items(store.appContext,"fonts").first{it.id==selected.substringAfter(':')};userFontFamily(File(store.appContext.filesDir,item.file))}.getOrDefault(InterFont)}else when(selected){
+ return remember(store,revision,store.design){val selected=store.preference("appFont","default");if(selected.startsWith("user:")){runCatching{val item=PersonalLibrary.items(store.appContext,"fonts").first{it.id==selected.substringAfter(':')};userFontFamily(File(store.appContext.filesDir,item.file))}.getOrDefault(InterFont)}else when(selected){
+  "default"->defaultAppFont(store.design)
   "onest"->OnestFont
   "system"->FontFamily.SansSerif
   "serif"->FontFamily.Serif
@@ -48,15 +52,15 @@ internal fun appFontLabel(store:UiStore):String{
 @Composable internal fun FontSettings(store:UiStore){
  val scope=rememberCoroutineScope();val revision=AppFonts.revision;val context=store.appContext
  var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")}
- val selected=remember(revision){store.preference("appFont","inter")}
+ val selected=remember(revision,store.design){store.preference("appFont","default")}
  val imported=remember(revision){PersonalLibrary.items(context,"fonts")}
- fun choose(id:String){store.text("appFont",id);if(store.design!="glassy")store.text("md3:typography","custom");AppFonts.revision++}
+ fun choose(id:String){store.text("appFont",id);if(store.design=="material")store.text("md3:typography","custom");AppFonts.revision++}
  LaunchedEffect(Unit){
   val old=store.preference("appFontFile","")
   if(Regex("font-[a-f0-9-]+[.](ttf|otf)").matches(old)&&File(context.filesDir,"fonts/$old").isFile&&PersonalLibrary.items(context,"fonts").none{it.file=="fonts/$old"}){
    val file=File(context.filesDir,"fonts/$old");val id=UUID.randomUUID().toString()
    PersonalLibrary.add(context,"fonts",PersonalAsset(id,withContext(Dispatchers.IO){PersonalLibrary.fontName(file,old)},"fonts/$old","font"))
-   if(store.preference("appFont","inter")=="custom")choose("user:$id")else AppFonts.revision++
+   if(store.preference("appFont","default")=="custom")choose("user:$id")else AppFonts.revision++
   }
  }
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)scope.launch{
@@ -77,7 +81,7 @@ internal fun appFontLabel(store:UiStore):String{
  }}
  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Panel{
-   listOf(Triple("inter","Inter",InterFont),Triple("onest","Onest",OnestFont),Triple("system","Системный",FontFamily.SansSerif),Triple("serif","Serif",FontFamily.Serif),Triple("mono","Monospace",FontFamily.Monospace)).forEachIndexed{i,(id,label,font)->
+   listOf(Triple("default",defaultAppFontName(store.design)+" · по умолчанию",defaultAppFont(store.design)),Triple("inter","Inter",InterFont),Triple("onest","Onest",OnestFont),Triple("system","Системный",FontFamily.SansSerif),Triple("serif","Serif",FontFamily.Serif),Triple("mono","Monospace",FontFamily.Monospace)).forEachIndexed{i,(id,label,font)->
     if(i>0)Sep();FontLibraryRow(label,font,selected==id,{choose(id)})
    }
   }
@@ -87,7 +91,7 @@ internal fun appFontLabel(store:UiStore):String{
     if(i>0)Sep()
     val font=remember(item.file){runCatching{userFontFamily(File(context.filesDir,item.file))}.getOrDefault(InterFont)}
     FontLibraryRow(item.name,font,selected=="user:${item.id}",{choose("user:${item.id}")},{
-     if(selected=="user:${item.id}")choose("inter")
+     if(selected=="user:${item.id}")choose("default")
      PersonalLibrary.remove(context,"fonts",item.id);AppFonts.revision++
     })
    }}

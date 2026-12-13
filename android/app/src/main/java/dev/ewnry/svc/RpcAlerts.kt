@@ -126,7 +126,10 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
 
 
 @Composable internal fun SubscriptionFormDialog(onDismiss:()->Unit,content:@Composable ColumnScope.()->Unit){
- if(!LocalRpcLook.current.glassy){AppDialog("Добавить подписку",onDismiss,content);return}
+ if(LocalLook.current.nothing){NothingDialog("Новая подписка",onDismiss,content);return}
+ if(!LocalRpcLook.current.glassy){
+  AlertDialog(onDismissRequest=onDismiss,title={LocalizedText("Добавить подписку")},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp),content=content)},confirmButton={});return
+ }
  val host=LocalRpcModal.current?:return;val key=remember{Any()};val dismiss by rememberUpdatedState(onDismiss);val body by rememberUpdatedState(content)
  val source=LocalBackdrop.current;val cache=LocalGlassRenderCache.current?.takeIf{it.original===source}
  DisposableEffect(key,host){host.show(RpcModalEntry(key,source,cache,{dismiss()},content={
@@ -140,6 +143,7 @@ internal val LocalRpcModal=staticCompositionLocalOf<RpcModalState?>{null}
 @Composable internal fun SubscriptionFormActions(enabled:Boolean,onDismiss:()->Unit,onConfirm:()->Unit){
  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
   if(LocalRpcLook.current.glassy){AlertAction("Отмена",onDismiss,Modifier.weight(1f));AlertAction("Добавить",onConfirm,Modifier.weight(1f),primary=true,enabled=enabled)}
-  else{TextButton(onDismiss,Modifier.weight(1f)){LocalizedText("Отмена")};Button(onConfirm,Modifier.weight(1f),enabled=enabled){LocalizedText("Добавить")}}
+  else if(LocalLook.current.nothing){NothingAction("Добавить",Modifier.fillMaxWidth(),enabled,onConfirm)}
+  else{Spacer(Modifier.weight(1f));TextButton(onDismiss){LocalizedText("Отмена")};TextButton(onConfirm,enabled=enabled){LocalizedText("Добавить")}}
  }
 }

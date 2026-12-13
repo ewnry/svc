@@ -78,6 +78,7 @@ import androidx.compose.ui.focus.onFocusChanged
 @Composable fun SelectedServer(store:UiStore,onClick:()->Unit){
  val runtime=LocalVpnRuntime.current
  val server=if(LocalHomePreview.current)Server("preview","Нидерланды · Амстердам","🇳🇱","Моя подписка","VLESS · REALITY",42)else demoServers.find{it.id==store.selected}?:return;val c=MaterialTheme.colorScheme;val glass=LocalLook.current.glass
+ if(LocalLook.current.nothing){NothingHomeServer(server,onClick);return}
  if(!glass&&LocalMaterialUi.current.navigation!="pill"){
   MaterialHomeServerCard(server,onClick,{runtime.ping(server.id)},server.id in runtime.checking){ProbeBadge(server.id,store,runtime)}
   return
@@ -110,12 +111,16 @@ import androidx.compose.ui.focus.onFocusChanged
  LaunchedEffect(Unit){if(scanInitially)scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setCaptureActivity(PortraitScanner::class.java).setOrientationLocked(true))}
  var menu by remember{mutableStateOf(false)}
  if(isServerKey(initial)||(scanInitially&&isServerKey(url))){ManualServerForm(store,dismiss,url);return}
- SubscriptionFormDialog(dismiss){
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-   Txt("Добавить подписку",Modifier.weight(1f),size=17,bold=true,maxLines=2)
-  }
-  AppField(url,{url=it;error=""},"Ссылка на подписку","https://…")
-  AppField(name,{name=it;error=""},"Название","Моя подписка")
+ val nothing=LocalLook.current.nothing
+ val body:@Composable ColumnScope.()->Unit={
+  if(LocalLook.current.glass)Txt("Добавить подписку",size=17,bold=true,maxLines=2)
+  if(nothing){
+   NothingImportInput(url,{url=it;error=""})
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    NothingImportButton("Из буфера",Modifier.weight(1f)){url=clipboard.getText()?.text.orEmpty();error=""}
+    NothingImportButton("QR-код",Modifier.weight(1f)){scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setCaptureActivity(PortraitScanner::class.java).setOrientationLocked(true))}
+   }
+  }else{AppField(url,{url=it;error=""},"Ссылка на подписку","https://…");AppField(name,{name=it;error=""},"Название","Моя подписка")}
   if(error.isNotEmpty())Txt(error,size=12,color=MaterialTheme.colorScheme.error)
   fun submit(){
    val parsed=runCatching{java.net.URI(url.trim())}.getOrNull()
@@ -128,8 +133,10 @@ import androidx.compose.ui.focus.onFocusChanged
     val title=name.trim().ifEmpty{parsed.host};runCatching{SecureLinks.save(context,title,url.trim());store.addSubscription(title)}.onSuccess{runtime.refresh(title);dismiss()}.onFailure{error="Не удалось сохранить подписку"}
    }
   }
-  SubscriptionFormActions(url.isNotBlank(),dismiss,{submit()})
+  if(nothing){NothingImportButton("Добавить",Modifier.fillMaxWidth(),primary=true){if(url.isBlank())error="Вставьте ссылку или ключ" else submit()};NothingImportButton("Отмена",Modifier.fillMaxWidth(),onClick=dismiss)}
+  else SubscriptionFormActions(url.isNotBlank(),dismiss,{submit()})
  }
+ if(nothing)NothingImportSheet(dismiss,body)else SubscriptionFormDialog(dismiss,body)
 }
 
 @Composable fun ServerHub(store:UiStore,message:(String)->Unit){
@@ -140,8 +147,13 @@ import androidx.compose.ui.focus.onFocusChanged
  val folder=store.folders.find{it.id==store.collection};val title=folder?.name?:if(store.collection=="favorites")"Избранное"else store.source
  val runtime=LocalVpnRuntime.current
  var dragId by remember{mutableStateOf<String?>(null)};var dragY by remember{mutableFloatStateOf(0f)};val density=LocalDensity.current
- val list=store.visible(query).let{if(store.sort=="По пингу")it.sortedBy{s->runtime.pings[s.id]?:Int.MAX_VALUE}else it};val glass=LocalLook.current.glass
- val nativeMaterial=!glass&&LocalMaterialUi.current.navigation!="pill"
+ val nothingStyle=LocalLook.current.nothing
+ var collapsed by rememberSaveable{mutableStateOf(arrayListOf<String>())}
+ val candidates=if(nothingStyle&&store.collection=="all")demoServers.filter{query.isBlank()||"${it.name} ${it.protocol} ${it.source}".contains(query,true)}else store.visible(query)
+ val list=candidates.let{if(store.sort=="По пингу")it.sortedBy{s->runtime.pings[s.id]?:Int.MAX_VALUE}else it}
+ val groups=if(nothingStyle)(if(store.collection=="all")(store.subscriptions.map{it.name}+list.map{it.source}).distinct().filter{query.isBlank()||list.any{s->s.source==it}} else listOf(title))else emptyList();val glass=LocalLook.current.glass
+ val expressive=!glass&&!nothingStyle
+ val nativeMaterial=expressive
  val serverListState=rememberLazyListState()
  val headerMode=if(glass)serverHeaderMode(store)else"expanded"
  val header=remember(store.source,store.collection,headerMode){ServerHeaderMotion(headerMode)}
@@ -155,7 +167,7 @@ import androidx.compose.ui.focus.onFocusChanged
  jsonServer?.let{ServerJsonEditor(it,store,{jsonServer=null});return}
  if(editor){FolderWorkspace(store,edited,{editor=false});return}
  Column(Modifier.fillMaxSize()){
-  if(!glass)PageHeader("Серверы",actions={SubscriptionAddButton{value,scan,manual->ImportIntent.manual=manual;ImportIntent.value=value;ImportIntent.scan=scan;message("addSubscription")}})
+  if(!glass&&!nothingStyle)PageHeader("Серверы",actions={SubscriptionAddButton{value,scan,manual->ImportIntent.manual=manual;ImportIntent.value=value;ImportIntent.scan=scan;message("addSubscription")}})
   if(glass){
    GlassServerHeader(
     title=title,store=store,folder=folder,query=query,onQuery={query=it},
@@ -168,6 +180,11 @@ import androidx.compose.ui.focus.onFocusChanged
     onProbeSettings={sortPicker=false;message("probeSettings")},
     onRefresh={message("refresh")},onPing={message("ping")},serverCount=list.size
    )
+  }else if(LocalLook.current.nothing){
+   NothingNodesHeader(list.size,query,{query=it},runtime.batchRunning,{runtime.pingAll(list)}){
+    SubscriptionAddButton{value,scan,manual->ImportIntent.manual=manual;ImportIntent.value=value;ImportIntent.scan=scan;message("addSubscription")}
+   }
+   NothingCollections(store,{sortPicker=true})
   }else if(nativeMaterial){
    MaterialServersHeader(store,title,folder,query,{query=it},list.size,{sourcePicker=true},{edited=folder;editor=true},{edited=null;editor=true},
     reorder,sortPicker,{if(reorder)reorder=false else sortPicker=true},{sortPicker=false},
@@ -194,9 +211,34 @@ import androidx.compose.ui.focus.onFocusChanged
   }
   }
   key(query,store.source,store.collection,store.sort){
-  LazyColumn(Modifier.weight(1f).padding(horizontal=if(nativeMaterial)0.dp else 20.dp).then(if(glass)Modifier.nestedScroll(headerConnection)else Modifier),state=serverListState,contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
+  LazyColumn(Modifier.weight(1f).padding(horizontal=if(nativeMaterial)0.dp else if(nothingStyle)16.dp else 20.dp).then(if(glass)Modifier.nestedScroll(headerConnection)else Modifier),state=serverListState,contentPadding=PaddingValues(bottom=12.dp+LocalFloatingDockInset.current)){
+   if(expressive&&list.isNotEmpty()&&query.isBlank())item {
+    val fastest=list.mapNotNull{server->runtime.pings[server.id]?.takeIf{it>=0}?.let{server to it}}.minByOrNull{it.second}
+    Box(Modifier.padding(horizontal=16.dp)){ExpressiveAuto(fastest?.first?.name,fastest?.second,runtime.batchRunning){runtime.pingAll(list,autoChoose=true)}}
+   }
+   if(nothingStyle&&list.isNotEmpty()&&query.isBlank())item {
+    val fastest=list.mapNotNull{server->(runtime.pings[server.id]?:server.ping)?.takeIf{it>=0}?.let{server to it}}.minByOrNull{it.second}
+    NothingFastest(fastest?.first,fastest?.second,runtime.batchRunning){runtime.pingAll(list,autoChoose=true,onWinner={message("connectFastest")})}
+   }
    if(list.isEmpty())item{Column(Modifier.padding(vertical=32.dp)){Txt("Серверов пока нет",size=21,bold=true);Txt(if(query.isNotBlank())"Попробуйте другой запрос"else "Обновите подписку или выберите другую",Modifier.padding(top=8.dp),size=14,secondary=true)}}
-   items(list,key={it.id}){s->
+   if(nothingStyle)groups.forEach{group->
+    val entries=if(store.collection=="all")list.filter{it.source==group}else list
+    val open=query.isNotBlank()||group !in collapsed
+    item(key="subscription:$group"){
+     val subscription=store.subscriptions.find{it.name==group}
+     NothingSubscriptionCard(group,subscription,entries.size,open,runtime.refreshing==group,
+      if(subscription!=null&&SecureLinks.load(store.appContext,group)!=null){{runtime.refresh(group)}}else null,
+      {collapsed=ArrayList(if(open)collapsed+group else collapsed-group)})
+    }
+    if(open)items(entries,key={it.id}){s->
+     NothingServerRow(s,s.id==store.selected,Modifier.animateItem(),{runtime.selectServer(s.id)}){
+      if(reorder){NothingButton(Icons.Outlined.ArrowUpward,"Выше ${s.name}"){store.move(s.id,-1)};NothingButton(Icons.Outlined.ArrowDownward,"Ниже ${s.name}"){store.move(s.id,1)}}else{
+       Box(Modifier.size(44.dp).clickable{runtime.ping(s.id)}.semantics{contentDescription=L10n.text("Проверить ${s.name}")},contentAlignment=Alignment.Center){if(s.id in runtime.checking)AppActivityIndicator(Modifier.size(16.dp),strokeWidth=2.dp)else runtime.pings[s.id]?.let{NothingServerPing(it)}?:Txt("—",size=16,secondary=true)}
+       NothingButton(Icons.Outlined.MoreHoriz,"Действия ${s.name}"){menu=s}
+      }
+     }
+    }
+   }else items(list,key={it.id}){s->
     if(nativeMaterial){
      val dragModifier=Modifier.pointerInput(s.id){detectDragGesturesAfterLongPress(onDragStart={dragId=s.id;dragY=0f;store.text("sort","Мой порядок")},onDragEnd={dragId=null;dragY=0f},onDragCancel={dragId=null;dragY=0f}){change,amount->change.consume();dragY+=amount.y;val threshold=with(density){80.dp.toPx()};if(kotlin.math.abs(dragY)>threshold){val delta=if(dragY>0)1 else -1;store.move(s.id,delta);dragY-=threshold*delta}}}
      MaterialServerListItem(s,s.id==store.selected,Modifier.animateItem(),dragModifier,{runtime.selectServer(s.id)},s.id in runtime.checking,{ProbeBadge(s.id,store,runtime)},{message("ping:${s.id}")},{menu=s},reorder,{store.move(s.id,-1)},{store.move(s.id,1)})
@@ -235,7 +277,7 @@ import androidx.compose.ui.focus.onFocusChanged
   store.folders.forEach{f->SettingRow(f.name,"${f.servers.size} серверов",onClick={store.text("collection",f.id);foldersPicker=false},trailing={SmallButton(Icons.Outlined.MoreHoriz,"Редактировать ${f.name}"){edited=f;editor=true;foldersPicker=false}})}
   Action("Создать папку",Modifier.fillMaxWidth()){edited=null;editor=true;foldersPicker=false}
  }
- menu?.takeIf{!glass}?.let{s->AppDialog(s.name,{menu=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=12)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)};SettingRow("Проверить сервер",onClick={runtime.ping(s.id);menu=null});SettingRow("Переименовать",onClick={renameServer=s;menu=null});SettingRow("Редактировать JSON",onClick={jsonServer=s;menu=null});SettingRow("Удалить сервер",onClick={deleteServer=s;menu=null},trailing={VIcon(Icons.Outlined.DeleteOutline,null,tint=MaterialTheme.colorScheme.error)});ChoiceRow(if(s.id in store.favorites)"Убрать из избранного"else "В избранное",s.id in store.favorites,{store.favorite(s.id);menu=null});store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})};Action("Новая папка",Modifier.fillMaxWidth()){edited=Folder("","",listOf(s.id));editor=true;menu=null}}}
+ menu?.takeIf{!glass}?.let{s->AppDialog(if(nothingStyle)nothingDisplayName(s.name)else s.name,{menu=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=12)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)};SettingRow("Проверить сервер",onClick={runtime.ping(s.id);menu=null});SettingRow("Переименовать",onClick={renameServer=s;menu=null});SettingRow("Редактировать JSON",onClick={jsonServer=s;menu=null});SettingRow("Удалить сервер",onClick={deleteServer=s;menu=null},trailing={VIcon(Icons.Outlined.DeleteOutline,null,tint=MaterialTheme.colorScheme.error)});ChoiceRow(if(s.id in store.favorites)"Убрать из избранного"else "В избранное",s.id in store.favorites,{store.favorite(s.id);menu=null});store.folders.forEach{f->ChoiceRow(f.name,s.id in f.servers,{store.saveFolder(f.id,f.name,if(s.id in f.servers)f.servers-s.id else f.servers+s.id)})};Action("Новая папка",Modifier.fillMaxWidth()){edited=Folder("","",listOf(s.id));editor=true;menu=null}}}
  reportServer?.let{s->AppDialog("Результат проверки",{reportServer=null}){runtime.reports[s.id]?.let{Txt(it,size=13,maxLines=20)};runtime.failures[s.id]?.let{Txt(it,size=13,color=MaterialTheme.colorScheme.error)}}}
  renameServer?.let{server->ServerRenameDialog(server,store){renameServer=null}}
  deleteServer?.let{server->RpcAlert(title="Удалить сервер?",message=server.name,confirmLabel="Удалить",destructive=true,onDismiss={deleteServer=null},onConfirm={store.deleteServer(server.id);deleteServer=null})}
@@ -273,10 +315,11 @@ import androidx.compose.ui.focus.onFocusChanged
 }
 
 @Composable fun RpcSettings(store:UiStore,open:(String)->Unit){
+ if(LocalLook.current.nothing){NothingSettings(store,open);return}
  val glass=LocalLook.current.glass
  if(glass){GlassSettings(LocalVpnRemote.current!!,"",open);return}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(if(glass)14.dp else 20.dp)){
-  Txt("Настройки",Modifier.padding(top=if(glass)8.dp else 22.dp,bottom=4.dp),size=34,bold=true)
+  Txt("Настройки",Modifier.padding(top=if(LocalLook.current.nothing)16.dp else if(glass)8.dp else 22.dp,bottom=4.dp),size=34,bold=true)
   if(glass){
    Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value="Glassy",onClick={open("appearance")})}
    GroupCaption("Подключение")
@@ -286,7 +329,9 @@ import androidx.compose.ui.focus.onFocusChanged
    GroupCaption("Приложение")
    Panel{SettingRow("Диагностика",icon=Icons.Outlined.NetworkCheck,onClick={open("diagnostics")})}
   }else{
-   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value="Material",onClick={open("appearance")})}
+   ExpressiveSegment("Режим",listOf("tun" to "TUN","both" to "TUN + SOCKS","proxy" to "SOCKS"),store.connectionOutput){if(it!="proxy"||!store.killSwitch)store.text("connectionOutput",it)else open("kill")}
+   ExpressiveSegment("Маршрутизация",listOf("Авто" to "Авто","Полный" to "Всё в VPN","Обход РФ" to "Обход РФ","Белый список" to "Свои"),store.mode){store.text("mode",it)}
+   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value=if(LocalLook.current.nothing)"Nothing"else"Material",onClick={open("appearance")})}
    Txt("Сеть",size=15,bold=true)
    Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=DnsProfiles.label(store),onClick={open("dns")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")});Sep();SettingRow("Раздача VPN",icon=Icons.Outlined.WifiTethering,onClick={open("lan-sharing")})}
    Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
@@ -341,6 +386,7 @@ import androidx.compose.ui.focus.onFocusChanged
 }
 
 @Composable fun RpcAppearance(store:UiStore,open:(String)->Unit={}){
+ if(LocalLook.current.nothing){NothingAppearance(store,open);return}
  if(!LocalLook.current.glass){MaterialAppearanceSettings(store,open);return}
 
  var colorPrompt by remember{mutableStateOf(false)};var hex by remember{mutableStateOf(store.accent.takeIf{it!="system"}?:"#007AFF")}
@@ -368,12 +414,22 @@ import androidx.compose.ui.focus.onFocusChanged
  var expanded by remember{mutableStateOf(false)}
  val clipboard=LocalClipboardManager.current
  Box{
-  if(LocalLook.current.glass)GIconButton(Icons.Outlined.Add,"Добавить подписку",{expanded=true})else IconButton(onClick={expanded=true}){Icon(Icons.Outlined.Add,"Добавить подписку")}
-  SubscriptionImportMenu(expanded,{expanded=false}){
-   GMenuItem("Вставить ссылку",Icons.Outlined.ContentPaste){expanded=false;open(clipboard.getText()?.text.orEmpty().trim(),false,false)}
-   GMenuItem("Сканировать QR-код",Icons.Outlined.QrCodeScanner){expanded=false;open("",true,false)}
-   GMenuItem("Ввести ссылку",Icons.Outlined.Link){expanded=false;open("",false,false)}
-   GMenuItem("Добавить сервер",Icons.Outlined.Add){expanded=false;open("",false,true)}
+  if(LocalLook.current.nothing)NothingRoundButton(Icons.Outlined.Add,"Добавить подписку"){open("",false,false)}else if(LocalLook.current.glass)GIconButton(Icons.Outlined.Add,"Добавить подписку",{expanded=true})else IconButton(onClick={expanded=true}){Icon(Icons.Outlined.Add,"Добавить подписку")}
+  val choices=listOf(
+   Triple("Вставить ссылку",Icons.Outlined.ContentPaste,{open(clipboard.getText()?.text.orEmpty().trim(),false,false)}),
+   Triple("Сканировать QR-код",Icons.Outlined.QrCodeScanner,{open("",true,false)}),
+   Triple("Ввести ссылку",Icons.Outlined.Link,{open("",false,false)}),
+   Triple("Добавить сервер",Icons.Outlined.Add,{open("",false,true)})
+  )
+  fun choose(action:()->Unit){expanded=false;action()}
+  when{
+   LocalLook.current.glass->SubscriptionImportMenu(expanded,{expanded=false}){choices.forEach{(label,icon,action)->GMenuItem(label,icon){choose(action)}}}
+   LocalLook.current.nothing->if(expanded)NothingDialog("Добавить",{expanded=false}){choices.forEachIndexed{i,(label,icon,action)->
+    NothingRow(label,value="0${i+1}",icon=icon,onClick={choose(action)})
+   }}
+   else->DropdownMenu(expanded,{expanded=false}){choices.forEach{(label,icon,action)->
+    DropdownMenuItem(text={LocalizedText(label)},leadingIcon={Icon(icon,null)},onClick={choose(action)})
+   }}
   }
  }
 }

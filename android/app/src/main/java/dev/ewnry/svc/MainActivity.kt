@@ -65,10 +65,10 @@ class MainActivity:ComponentActivity(){
   Box(Modifier.weight(1f)){
    Box(Modifier.fillMaxSize().padding(bottom=if(look.glass&&page.isEmpty()&&!floatingDock)94.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp).then(if(floatingDock)Modifier.layerBackdrop(dockContent,when(LocalRpcLook.current.optimization){2->33L;3->50L;else->0L})else Modifier)){
    CompositionLocalProvider(LocalFloatingDockInset provides dockInset){
-   AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
+   AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else if(look.nothing)(fadeIn(tween(220))+slideInVertically(tween(260)){it/28}) togetherWith fadeOut(tween(135)) else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
     when(route){
-     "tab0"->if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1})
-     "tab1"->if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
+     "tab0"->if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1},add={dialog="addSubscription"})
+     "tab1"->if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="connectFastest"->{tab=0;if(mock.state !in listOf("connected","connecting","stopping"))VpnLaunchRequest.connect()};action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
      "services"->ServiceCatalog(store){page="rules"}
      "tab2"->if(product=="SDP")DpiSettings(store,{page=it})else RpcSettings(store,{page=it})
      else->{if(look.glass&&route.startsWith("appearance")){Column(Modifier.fillMaxSize()){Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.ChevronLeft,"Назад",{goBack()});Spacer(Modifier.weight(1f))};when(val sub=route.substringAfter("/","")){"Акцент"->GlassAccentSettings(LocalVpnRemote.current!!);"Главный экран"->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)){GText("Главный экран",Modifier.padding(bottom=18.dp),size=34,weight=androidx.compose.ui.text.font.FontWeight.Bold);HomeStyleSettings(store)};"Обои"->GlassWallpaperSettings(LocalVpnRemote.current!!);else->GlassAppearance(LocalVpnRemote.current!!,sub){page="appearance/$it"}}}}else VpnDetails(if(route.startsWith("appearance/"))"appearance"else route,store,{goBack()},{if(it=="services")page="services"else if(it.startsWith("open:")){val next=it.removePrefix("open:");if(page in listOf("tunnel","split")&&next in listOf("split","apps","rules","kill"))networkBack.add(page);if(page.startsWith("advanced")&&!next.startsWith("advanced"))detailedReturn=page;page=next}else dialog=it})}
@@ -96,6 +96,7 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable fun PageHeader(title:String,subtitle:String?=null,back:(()->Unit)?=null,actions:@Composable RowScope.()->Unit={}){
+ if(LocalLook.current.nothing){NothingHeader(title,subtitle,back,actions);return}
  if(!LocalLook.current.glass&&LocalMaterialUi.current.header=="standard"){MaterialPageHeader(title,subtitle,back,actions);return}
  if(LocalLook.current.glass){
   Column(Modifier.fillMaxWidth().padding(horizontal=20.dp)){
@@ -259,10 +260,12 @@ class MainActivity:ComponentActivity(){
 @Composable fun DesignTile(title:String,glass:Boolean,selected:Boolean,modifier:Modifier,onClick:()->Unit){
  val c=MaterialTheme.colorScheme
  Column(modifier.clip(RoundedCornerShape(26.dp)).clickable(onClick=onClick).border(if(selected)2.dp else 1.dp,if(selected)c.primary else c.outlineVariant,RoundedCornerShape(26.dp)).padding(12.dp)){
-  Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(16.dp)).background(if(glass)Brush.linearGradient(listOf(Color(0xFFA8B9E0),Color(0xFFE7DDEB),Color(0xFF779BDB)))else Brush.linearGradient(listOf(c.surfaceContainerHigh,c.surfaceContainerHigh))),contentAlignment=Alignment.Center){
+  val nothing=title=="Nothing";val nc=nothingColors(LocalLook.current.dark)
+  Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(16.dp)).background(if(nothing)Brush.linearGradient(listOf(nc.background,nc.background))else if(glass)Brush.linearGradient(listOf(Color(0xFFA8B9E0),Color(0xFFE7DDEB),Color(0xFF779BDB)))else Brush.linearGradient(listOf(c.surfaceContainerHigh,c.surfaceContainerHigh))),contentAlignment=Alignment.Center){
    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
-    Box(Modifier.size(52.dp).background(if(glass)Color.White.copy(alpha=.4f)else c.primaryContainer,if(glass)CircleShape else RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){VIcon(Icons.Outlined.PowerSettingsNew,null,Modifier.size(26.dp),if(glass)Color(0xFF334F7A)else c.onPrimaryContainer)}
-    Box(Modifier.width(86.dp).height(20.dp).background(if(glass)Color.White.copy(alpha=.45f)else c.surface,CircleShape))
+    if(nothing)Box(Modifier.size(52.dp).border(1.dp,nc.onSurface,CircleShape),contentAlignment=Alignment.Center){NothingIcon(Icons.Outlined.PowerSettingsNew,null,Modifier.size(26.dp),nc.onSurface)}
+    else Box(Modifier.size(52.dp).background(if(glass)Color.White.copy(alpha=.4f)else c.primaryContainer,if(glass)CircleShape else RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){VIcon(Icons.Outlined.PowerSettingsNew,null,Modifier.size(26.dp),if(glass)Color(0xFF334F7A)else c.onPrimaryContainer)}
+    Box(Modifier.width(86.dp).height(20.dp).background(if(nothing)nc.onSurface else if(glass)Color.White.copy(alpha=.45f)else c.surface,CircleShape))
    }
   }
   Row(Modifier.fillMaxWidth().padding(top=12.dp),verticalAlignment=Alignment.CenterVertically){Txt(title,Modifier.weight(1f),size=15,bold=true);if(selected)VIcon(Icons.Outlined.Check,null,Modifier.size(18.dp),c.primary)}

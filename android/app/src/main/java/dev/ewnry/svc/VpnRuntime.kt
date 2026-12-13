@@ -92,17 +92,50 @@ val LocalVpnRuntime=staticCompositionLocalOf<VpnRuntime>{error("Missing runtime"
  }}
  fun importText(name:String,text:String){scope.launch{try{val servers=withContext(Dispatchers.IO){val result=ProfileRepository.parse(name,text);SecureLinks.save(context,"profiles:$name",text);result};store.addSubscription(name);store.replaceServers(name,servers)}catch(_:Throwable){error="Не удалось импортировать профиль. Проверьте формат."}}}
  fun importFile(name:String,uri:android.net.Uri){scope.launch{try{val text=withContext(Dispatchers.IO){val bytes=context.contentResolver.openInputStream(uri)?.use{it.readNBytes(16*1024*1024+1)}?:error("Нет файла");require(bytes.size<=16*1024*1024);String(bytes,Charsets.UTF_8)};importText(name,text)}catch(_:Throwable){error="Не удалось открыть файл профиля."}}}
- fun pingAll(servers:List<Server>){
+ fun pingAll(servers:List<Server>,autoChoose:Boolean=false,onWinner:(()->Unit)?=null){
   if(batchRunning){batch?.cancel();return}
   try{NetworkAccess.requireAccess()}catch(e:IllegalStateException){error=e.message.orEmpty();return}
   val targets=servers.mapNotNull{s->ProfileRepository.config(s.id)?.let{s.id to it}}.filter{it.first !in checking}
   if(targets.isEmpty())return
-  val options=ProbeOptions.from(store);val limiter=gate(options.concurrency)
-  batchTotal=targets.size;batchDone=0;batchRunning=true
+  val options=ProbeOptions.from(store)
+  val scopeId=java.security.MessageDigest.getInstance("SHA-256").digest(buildString{
+   append(options.method).append('|').append(options.mode).append('|').append(options.url).append('|')
+   append(store.collection)
+  }.toByteArray()).joinToString(""){"%02x".format(it)}
+  val cacheKey="fastest:$scopeId"
+  val saved=store.preference(cacheKey,"").split(',').filter{it.isNotBlank()}
+  val seen=store.preference("$cacheKey:seen","").split(',').filter{it.isNotBlank()}.toSet()
+  val byId=targets.associateBy{it.first}
+  val shortlist=saved.mapNotNull(byId::get)
+  val initial=if(!autoChoose||seen.isEmpty())targets else (shortlist+targets.filter{it.first !in seen}).distinctBy{it.first}.ifEmpty{targets}
+  val limiter=gate(if(autoChoose)options.concurrency.coerceAtMost(8)else options.concurrency)
+  batchTotal=initial.size;batchDone=0;batchRunning=true
   batch=scope.launch{
-   try{coroutineScope{targets.forEach{(id,config)->launch{
+   suspend fun measure(group:List<Pair<String,String>>)=coroutineScope{group.forEach{(id,config)->launch{
     try{limiter.withPermit{checking.add(id);probe(id,config,options)};batchDone++}catch(e:CancellationException){throw e}catch(e:Throwable){failed(id,e);batchDone++}finally{checking.remove(id)}
-   }}}}finally{batchRunning=false;batch=null}
+   }}}
+   fun rank(group:List<Pair<String,String>>)=group.mapNotNull{(id,_)->pings[id]?.takeIf{it>=0}?.let{id to it}}.sortedBy{it.second}
+   try{
+    measure(initial)
+    var ranked=rank(initial)
+    if(autoChoose){
+     val measured=initial.mapTo(hashSetOf()){it.first}
+     val remaining=targets.filter{it.first !in measured}
+     val formerBestFailed=shortlist.firstOrNull()?.first?.let{id->ranked.none{it.first==id}}==true
+     val extras=when{ranked.isEmpty()->remaining;formerBestFailed->remaining.take(12);else->emptyList()}
+     if(extras.isNotEmpty()){
+      batchTotal+=extras.size;measure(extras);ranked=rank(initial+extras)
+      if(ranked.isEmpty()&&extras.size<remaining.size){val rest=remaining.drop(extras.size);batchTotal+=rest.size;measure(rest);ranked=rank(initial+remaining)}
+     }
+    }
+    store.text("$cacheKey:seen",(seen+targets.map{it.first}).joinToString(","))
+    store.text(cacheKey,ranked.take(30).joinToString(","){it.first})
+    if(autoChoose){
+     val winner=ranked.firstOrNull()
+     if(winner!=null){store.text("sort","По пингу");selectServer(winner.first);onWinner?.invoke()}
+     else error="Нет серверов с успешным замером"
+    }
+   }finally{batchRunning=false;batch=null}
   }
  }
 
