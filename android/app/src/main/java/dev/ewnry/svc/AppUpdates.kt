@@ -103,22 +103,31 @@ object AppUpdates{
   if(download!=null)return
   val expected=info.value?:return
   if(!newer(context))return
-  prompt.value=false;error.value="";progress.value=0;ready.value=null
-  download=scope.launch{
-   val folder=File(context.cacheDir,"updates").apply{mkdirs()};val part=File(folder,"update-pending.apk");val apk=File(folder,"svc-update.apk")
+  prompt.value=false;error.value="";message.value="";progress.value=0;ready.value=null
+  val task=scope.launch(start=CoroutineStart.LAZY){
+   val folder=File(context.cacheDir,"updates");val part=File(folder,"update-pending.apk");val apk=File(folder,"svc-update.apk")
    try{
     withContext(Dispatchers.IO){
-     response(expected.url){downloadCall=it}.use{response->
+     folder.mkdirs()
+     response(expected.url){call->
+      downloadCall=call
+      if(!isActive){call.cancel();ensureActive()}
+     }.use{response->
       check(response.isSuccessful){"Не удалось скачать APK"}
       val body=response.body?:error("Пустой APK");require(body.contentLength()<=expected.size){"Неверный размер APK"}
       body.byteStream().use{input->part.outputStream().use{output->val buffer=ByteArray(65536);var count=0L;while(true){ensureActive();val n=input.read(buffer);if(n<0)break;count+=n;require(count<=expected.size){"Неверный размер APK"};output.write(buffer,0,n);progress.value=(count*100/expected.size).toInt()}}}
      }
-     verify(context,part,expected);check(part.renameTo(apk)){"Не удалось сохранить обновление"}
+     ensureActive();verify(context,part,expected);ensureActive();check(part.renameTo(apk)){"Не удалось сохранить обновление"}
     }
     ready.value=apk
-   }catch(cancelled:CancellationException){throw cancelled}catch(e:Exception){error.value=e.message?.takeIf{!it.contains("://")&&it.length<120}?:"Не удалось скачать обновление. Попробуйте ещё раз."}
-   finally{withContext(NonCancellable+Dispatchers.IO){part.delete()};progress.value=null;downloadCall=null;download=null}
+   }catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){if(isActive)error.value="Не удалось скачать обновление. Попробуйте ещё раз."}
+   finally{
+    try{withContext(NonCancellable+Dispatchers.IO){runCatching{part.delete()}}}
+    finally{downloadCall=null;download=null;progress.value=null}
+   }
   }
+  download=task
+  task.start()
  }
- fun cancel(){downloadCall?.cancel();download?.cancel();progress.value=null}
+ fun cancel(){download?.cancel();downloadCall?.cancel()}
 }

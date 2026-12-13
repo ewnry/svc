@@ -35,6 +35,8 @@ val demoServers=mutableStateListOf<Server>()
  var materialRevision by mutableIntStateOf(0);private set
  var homeRevision by mutableIntStateOf(0);private set
  var expert by mutableStateOf(prefs.getBoolean("expert",false));private set
+ internal var nothingDock by mutableStateOf(NothingDockStyle.entries.firstOrNull{it.id==read("nothing:dock","")}?:NothingDockStyle.Current);private set
+ internal fun setNothingDock(style:NothingDockStyle){nothingDock=style;prefs.edit().putString("nothing:dock",style.id).apply()}
  var design by mutableStateOf(read("design","material"));private set
  var theme by mutableStateOf(read("theme","system"));private set
  var accent by mutableStateOf(read("accent","system"));private set

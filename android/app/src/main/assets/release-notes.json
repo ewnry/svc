@@ -1,10 +1,14 @@
 {
-  "versionCode": 32,
+  "versionCode": 33,
   "versionName": "0.7.12",
   "changelog": [
+    "Четыре варианта нижней панели Nothing с предпросмотром.",
+    "После отмены загрузку обновления можно повторить без перезапуска SVC.",
     "Ченджлог в разделе «Обновления» теперь загружается с GitHub. Без сети используются сохранённые заметки."
   ],
   "changelogEn": [
+    "Four Nothing dock styles with previews.",
+    "Canceled update downloads can be retried without restarting SVC.",
     "The Updates screen now refreshes release notes from GitHub and falls back to saved notes when offline."
   ]
 }

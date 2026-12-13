@@ -44,6 +44,11 @@ class MainActivity:ComponentActivity(){
  LaunchedEffect(mock.state){if(mock.state=="connected"&&androidx.core.content.ContextCompat.checkSelfPermission(appContext,android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)}
  var profilesReady by remember{mutableStateOf(false)}
  LaunchedEffect(store){store.loadProfiles();profilesReady=true}
+ fun toggleConnection(){
+  if(!profilesReady||mock.state in listOf("connecting","stopping"))return
+  val request=if(store.needsVpnPermission&&mock.state!="connected")android.net.VpnService.prepare(appContext)else null
+  if(request!=null)permission.launch(request)else mock.toggle(store.selected)
+ }
  val externalConnect by VpnLaunchRequest.requests.collectAsState()
  LaunchedEffect(externalConnect,profilesReady){if(externalConnect>0&&profilesReady){VpnLaunchRequest.requests.value=0;val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&request!=null)permission.launch(request)else mock.toggle(store.selected)}}
  AppUpdateUi()
@@ -78,7 +83,10 @@ class MainActivity:ComponentActivity(){
    }
    if(look.glass&&page.isEmpty())Box(Modifier.align(Alignment.BottomCenter)){CompositionLocalProvider(LocalDockContent provides if(floatingDock)dockContent else null){LiquidNavigation(tab){tab=it}}}
   }
-  if(page.isEmpty()&&!look.glass){LiquidNavigation(tab){tab=it}}else if(page.isNotEmpty())Spacer(Modifier.navigationBarsPadding())
+  if(page.isEmpty()&&!look.glass){
+   if(look.nothing)NothingDock(tab,{tab=it},store.nothingDock,store.product=="SDP",mock.state,if(profilesReady)({toggleConnection()})else null)
+   else LiquidNavigation(tab){tab=it}
+  }else if(page.isNotEmpty())Spacer(Modifier.navigationBarsPadding())
  }
  if(mock.error.isNotEmpty())RpcAlert(title=connectionErrorTitle(mock.error)?:"Не удалось выполнить действие",message=if(connectionErrorTitle(mock.error)!=null)mock.error.substringAfter(10.toChar())else mock.error,confirmLabel="Понятно",onDismiss={mock.clearError()},onConfirm={mock.clearError()},alternativeLabel=if(mock.error.contains("сети")||mock.error.contains("DNS")||mock.error.contains("сервер"))"Настройки доступа к сети"else null,onAlternative={mock.clearError();runCatching{context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:${context.packageName}")))}})
  when(dialog){

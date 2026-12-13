@@ -117,19 +117,81 @@ private val numerals=listOf(
   var timer by remember(store){mutableStateOf(store.preference("nothing:timer","always"))}
   NothingRow("Таймер",subtitle="Показывать до подключения",trailing={NothingToggle(timer=="always",{timer=if(it)"always"else"active";store.text("nothing:timer",timer)},true)})
  }
+ Spacer(Modifier.height(8.dp))
+ Txt("Нижняя панель",size=15,bold=true)
+ Column(Modifier.selectableGroup(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  NothingDockStyle.entries.forEach{style->
+   val selected=store.nothingDock==style
+   val c=MaterialTheme.colorScheme
+   val shape=RoundedCornerShape(20.dp)
+   Column(Modifier.fillMaxWidth().clip(shape).background(c.surfaceContainerLow)
+    .border(1.dp,if(selected)c.primary else c.outlineVariant,shape)
+    .selectable(selected,role=Role.RadioButton,onClick={store.setNothingDock(style)})
+    .padding(horizontal=12.dp,vertical=9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+    Txt(style.title,size=14,bold=selected)
+    Box(Modifier.clearAndSetSemantics{}){NothingDockContent(1,style,store.product=="SDP","disconnected",null,null)}
+   }
+  }
+ }
 }
 
-@Composable internal fun NothingDock(tab:Int,onChoose:(Int)->Unit){
+internal enum class NothingDockStyle(val id:String,val title:String){
+ Current("current","Текущий"),Drop("drop","Капля с подключением"),Expand("expand","Раскрывающаяся вкладка"),Dot("dot","Точечный индикатор")
+}
+
+@Composable internal fun NothingDock(tab:Int,onChoose:(Int)->Unit,style:NothingDockStyle=NothingDockStyle.Current,
+ dpi:Boolean=LocalVpnRemote.current?.storeProduct()=="SDP",state:String="disconnected",onConnect:(()->Unit)?=null){
  val c=MaterialTheme.colorScheme
- val labels=listOf("Связь",if(LocalVpnRemote.current?.storeProduct()=="SDP")"Стратегии"else"Серверы","Опции")
- val icons=listOf(Icons.Outlined.PowerSettingsNew,Icons.Outlined.Dns,Icons.Outlined.Settings)
  Column(Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().padding(horizontal=16.dp,vertical=8.dp)){
+  NothingDockContent(tab,style,dpi,state,onChoose,onConnect)
+ }
+}
+
+@Composable private fun NothingDockContent(tab:Int,style:NothingDockStyle,dpi:Boolean,state:String,
+ onChoose:((Int)->Unit)?,onConnect:(()->Unit)?){
+ val c=MaterialTheme.colorScheme
+ val labels=listOf("Главная",if(dpi)"Стратегии"else"Серверы","Настройки")
+ val icons=listOf(Icons.Outlined.Home,Icons.Outlined.Dns,Icons.Outlined.Settings)
+ if(style==NothingDockStyle.Current){
+  val originalLabels=listOf("Связь",labels[1],"Опции")
   NothingSlidingGroup(labels.size,tab,c.surfaceContainerHighest){
-   labels.forEachIndexed{i,label->
+   originalLabels.forEachIndexed{i,label->
     val ink=if(i==tab)c.onSurface else c.onSurfaceVariant
-    Column(Modifier.weight(1f).height(54.dp).clip(CircleShape).selectable(i==tab,role=Role.Tab,onClick={onChoose(i)}),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
-     NothingIcon(icons[i],null,Modifier.size(21.dp),ink);NothingLabel(label,ink)
+    val select=if(onChoose!=null)Modifier.selectable(i==tab,role=Role.Tab,onClick={onChoose(i)})else Modifier
+    Column(Modifier.weight(1f).height(54.dp).clip(CircleShape).then(select),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
+     NothingIcon(if(i==0)Icons.Outlined.PowerSettingsNew else icons[i],null,Modifier.size(21.dp),ink);NothingLabel(label,ink)
     }
+   }
+  }
+  return
+ }
+ val shape=if(style==NothingDockStyle.Dot)RoundedCornerShape(20.dp)else CircleShape
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+  Row(Modifier.weight(1f).height(56.dp).clip(shape).background(c.surfaceContainerHighest)
+   .selectableGroup().padding(4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+   labels.forEachIndexed{i,label->
+    val active=i==tab
+    val expanded=style==NothingDockStyle.Expand&&active
+    val ink=when{expanded->Color.White;active&&style==NothingDockStyle.Drop->c.inverseOnSurface;active->c.onSurface;else->c.onSurfaceVariant}
+    val fill=when{expanded->Color(0xffbe1820);active&&style==NothingDockStyle.Drop->c.inverseSurface;else->Color.Transparent}
+    val select=if(onChoose!=null)Modifier.selectable(active,role=Role.Tab,onClick={onChoose(i)})else Modifier
+    Row(Modifier.weight(if(expanded)2.4f else 1f).fillMaxHeight().clip(CircleShape).background(fill).then(select),
+     horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp)){
+      Icon(icons[i],if(expanded)null else label,Modifier.size(21.dp),ink)
+      if(style==NothingDockStyle.Dot)Box(Modifier.size(if(active)8.dp else 5.dp,4.dp).background(if(active)NothingRed else Color.Transparent,CircleShape))
+     }
+     if(expanded)Text(label,color=ink,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+   }
+  }
+  if(style==NothingDockStyle.Drop){
+   val busy=state in listOf("connecting","stopping")
+   val active=state=="connected"
+   val action=if(onChoose!=null)Modifier.clickable(enabled=!busy&&onConnect!=null,role=Role.Button){onConnect?.invoke()}else Modifier
+   Box(Modifier.size(56.dp).clip(CircleShape).background(c.inverseSurface).then(action),contentAlignment=Alignment.Center){
+    if(busy)CircularProgressIndicator(Modifier.size(20.dp),color=NothingRed,strokeWidth=2.dp)
+    else Icon(Icons.Outlined.PowerSettingsNew,if(active)"Отключиться"else"Подключиться",Modifier.size(23.dp),if(active)NothingRed else c.inverseOnSurface)
    }
   }
  }

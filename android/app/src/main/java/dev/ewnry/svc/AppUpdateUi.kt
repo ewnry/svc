@@ -47,13 +47,15 @@ import androidx.core.content.FileProvider
 
 @Composable fun AppUpdateSettings(){
  val context=LocalContext.current
- val info by AppUpdates.info.collectAsState();val checking by AppUpdates.checking.collectAsState();val ready by AppUpdates.ready.collectAsState()
+ val info by AppUpdates.info.collectAsState();val checking by AppUpdates.checking.collectAsState();val progress by AppUpdates.progress.collectAsState();val ready by AppUpdates.ready.collectAsState()
  var automatic by remember{mutableStateOf(AppUpdates.auto(context))}
  Panel{
   SettingRow("Версия SVC",value=AppUpdates.installed(context).versionName)
   Sep();SettingRow(if(checking)"Проверяем…"else"Проверить обновления",value=info?.takeIf{it.code>=AppUpdates.installed(context).longVersionCode}?.version,onClick={AppUpdates.check(context,manual=true)})
   Sep();SettingRow("Проверять автоматически",trailing={if(LocalLook.current.glass)GSwitch(automatic,{automatic=it;AppUpdates.setAuto(context,it)})else AppSwitch(automatic){automatic=it;AppUpdates.setAuto(context,it)}})
  }
+ if(ready==null&&progress==null&&info?.code?.let{it>AppUpdates.installed(context).longVersionCode}==true)
+  Action("Скачать обновление",Modifier.fillMaxWidth()){AppUpdates.start(context)}
  if(ready!=null)Action("Установить скачанное обновление",Modifier.fillMaxWidth()){
   if(context.packageManager.canRequestPackageInstalls()){
    val uri=FileProvider.getUriForFile(context,context.packageName+".updates",ready!!)
