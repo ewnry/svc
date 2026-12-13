@@ -1,13 +1,17 @@
 {
-  "versionCode": 32,
+  "versionCode": 33,
   "versionName": "0.7.12",
   "changelog": [
+    "Четыре варианта нижней панели Nothing с предпросмотром.",
+    "После отмены загрузку обновления можно повторить без перезапуска SVC.",
     "Ченджлог в разделе «Обновления» теперь загружается с GitHub. Без сети используются сохранённые заметки."
   ],
   "changelogEn": [
+    "Four Nothing dock styles with previews.",
+    "Canceled update downloads can be retried without restarting SVC.",
     "The Updates screen now refreshes release notes from GitHub and falls back to saved notes when offline."
   ],
   "apkUrl": "https://github.com/ewnry/svc/releases/download/v0.7.12/SVC-0.7.12-release.apk",
-  "sha256": "da006122297574e766e5e9ba991161828d1a7d501529550d35e245813a240e73",
-  "size": 44782289
+  "sha256": "6bd2b5b7b60e6a46cd6bd7e7ff999f6d39c0f992180bf1290ceb64bf4df81e2a",
+  "size": 44790481
 }
