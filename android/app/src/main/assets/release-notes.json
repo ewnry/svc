@@ -1,16 +1,10 @@
 {
-  "versionCode": 31,
-  "versionName": "0.7.11",
+  "versionCode": 32,
+  "versionName": "0.7.12",
   "changelog": [
-    "Новый стиль Nothing: глобус, слайдер подключения, пиксельные флаги и живые превью.",
-    "Главная Material 3 Expressive и шрифты по умолчанию для каждого стиля.",
-    "Автовыбор с сохранением топ-30, проверкой новых узлов и запасных.",
-    "Глобус Nothing до подключения запрашивает примерную локацию через ipwho.is; координаты на диск не сохраняются."
+    "Ченджлог в разделе «Обновления» теперь загружается с GitHub. Без сети используются сохранённые заметки."
   ],
   "changelogEn": [
-    "New Nothing style with a globe, connection slider, pixel flags and live previews.",
-    "Material 3 Expressive home and per-style default fonts.",
-    "Fastest-server shortlist with up to 30 nodes, checks for new nodes and fallback probing.",
-    "The Nothing globe uses ipwho.is for approximate location before connecting; coordinates are not stored on disk."
+    "The Updates screen now refreshes release notes from GitHub and falls back to saved notes when offline."
   ]
 }
