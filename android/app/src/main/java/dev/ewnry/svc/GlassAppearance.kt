@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
             }}
             item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(14.dp)){
                 DesignPreview(remote,"Nothing",false,design=="nothing",Modifier.weight(1f)){remote.setDesign("nothing")}
-                Spacer(Modifier.weight(1f))
+                DesignTile("HyperOS",false,design=="hyperos",Modifier.weight(1f)){remote.setDesign("hyperos")}
             }}
         }
         "Цветовая тема"->GPage("Цветовая тема"){

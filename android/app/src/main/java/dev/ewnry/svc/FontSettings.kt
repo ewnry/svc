@@ -24,8 +24,8 @@ import java.util.UUID
 internal object AppFonts { var revision by mutableIntStateOf(0) }
 internal val LocalAppFont=staticCompositionLocalOf { InterFont }
 private val GoogleSansFont=FontFamily(Font(R.font.svc_google_sans))
-internal fun defaultAppFont(design:String)=when(design){"nothing"->NothingGeist;"glassy"->InterFont;else->GoogleSansFont}
-private fun defaultAppFontName(design:String)=when(design){"nothing"->"Geist";"glassy"->"Inter";else->"Google Sans"}
+internal fun defaultAppFont(design:String)=when(design){"nothing"->NothingGeist;"glassy","hyperos"->InterFont;else->GoogleSansFont}
+private fun defaultAppFontName(design:String)=when(design){"nothing"->"Geist";"glassy","hyperos"->"Inter";else->"Google Sans"}
 internal fun appFontLabel(store:UiStore):String{
  AppFonts.revision
  val selected=store.preference("appFont","default")

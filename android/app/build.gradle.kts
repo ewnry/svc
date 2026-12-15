@@ -3,7 +3,7 @@ android {
  namespace = "dev.ewnry.svc"
  compileSdk = 35
  testBuildType = providers.gradleProperty("svcTestBuildType").getOrElse("debug")
- defaultConfig { applicationId = providers.gradleProperty("svcApplicationId").getOrElse("dev.ewnry.svc"); minSdk = 33; targetSdk = 35; versionCode = providers.gradleProperty("svcVersionCode").getOrElse("34").toInt(); versionName = providers.gradleProperty("svcVersionName").getOrElse("0.7.12"); testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.ewnry.svc.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
+ defaultConfig { applicationId = providers.gradleProperty("svcApplicationId").getOrElse("dev.ewnry.svc"); minSdk = 33; targetSdk = 35; versionCode = providers.gradleProperty("svcVersionCode").getOrElse("35").toInt(); versionName = providers.gradleProperty("svcVersionName").getOrElse("0.7.13"); testInstrumentationRunner = providers.gradleProperty("svcTestRunner").getOrElse("dev.ewnry.svc.CoreSmokeRunner"); ndk { abiFilters += "arm64-v8a" } }
  buildFeatures { compose = true }
  buildTypes {
   getByName("release") {

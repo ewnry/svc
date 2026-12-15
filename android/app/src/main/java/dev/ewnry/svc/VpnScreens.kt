@@ -103,18 +103,23 @@ import androidx.compose.ui.focus.onFocusChanged
  remove?.let{name->RpcAlert(title="Удалить подписку?",message="Будут удалены её серверы и сохранённая ссылка. Папки сохранятся.",confirmLabel="Удалить",destructive=true,onDismiss={remove=null},onConfirm={remove=null;removing=removing+name;scope.launch{if(!reduced)kotlinx.coroutines.delay(240);store.deleteSubscription(name);removing=removing-name}})}
 }
 
-@Composable fun AddSubscription(store:UiStore,dismiss:()->Unit,initial:String="",scanInitially:Boolean=false){
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun AddSubscription(store:UiStore,dismiss:()->Unit,initial:String="",scanInitially:Boolean=false,onAdded:()->Unit={}){
  var url by rememberSaveable{mutableStateOf(initial)};var name by rememberSaveable{mutableStateOf("")};var error by rememberSaveable{mutableStateOf("")};val clipboard=LocalClipboardManager.current;val context=LocalContext.current
  val runtime=LocalVpnRuntime.current
  val filePicker=rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()){uri->if(uri!=null){runtime.importFile(name.trim().ifEmpty{"Импорт"},uri);dismiss()}}
  val scanner=rememberLauncherForActivityResult(ScanContract()){result->result.contents?.let{value->if(validSubscriptionCode(value)){url=value.trim();error=""}else error="В QR-коде нет ссылки подписки"}}
  LaunchedEffect(Unit){if(scanInitially)scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false).setCaptureActivity(PortraitScanner::class.java).setOrientationLocked(true))}
  var menu by remember{mutableStateOf(false)}
- if(isServerKey(initial)||(scanInitially&&isServerKey(url))){ManualServerForm(store,dismiss,url);return}
+ val hyper=LocalLook.current.hyper
+ if(!hyper&&(isServerKey(initial)||(scanInitially&&isServerKey(url)))){ManualServerForm(store,dismiss,url);return}
  val nothing=LocalLook.current.nothing
  val body:@Composable ColumnScope.()->Unit={
   if(LocalLook.current.glass)Txt("Добавить подписку",size=17,bold=true,maxLines=2)
-  if(nothing){
+  if(hyper){
+   Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){Txt("Подписка или ключ",size=20,bold=true)}
+   OutlinedTextField(url,{url=it;error=""},Modifier.fillMaxWidth().height(120.dp),placeholder={Txt("https://…, vless://, vmess://, trojan://…",size=14)},shape=RoundedCornerShape(20.dp))
+  }else if(nothing){
    NothingImportInput(url,{url=it;error=""})
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
     NothingImportButton("Из буфера",Modifier.weight(1f)){url=clipboard.getText()?.text.orEmpty();error=""}
@@ -126,17 +131,23 @@ import androidx.compose.ui.focus.onFocusChanged
    val parsed=runCatching{java.net.URI(url.trim())}.getOrNull()
    if(isServerKey(url)){
     val config=runCatching{serverKey(url)}.getOrElse{error="Проверьте ссылку на сервер";return}
-    runtime.addManualServer(config,name);dismiss();return
+    runtime.addManualServer(config,name);onAdded();dismiss();return
    }
-   if(url.trim().startsWith("{")||url.trim().startsWith("[")){runtime.importText(name.trim().ifEmpty{"Импорт"},url.trim());dismiss();return}
+   if(url.trim().startsWith("{")||url.trim().startsWith("[")){runtime.importText(name.trim().ifEmpty{"Импорт"},url.trim());onAdded();dismiss();return}
    if(parsed?.scheme!="https"||parsed.host.isNullOrBlank())error="Проверьте ссылку: нужен адрес https://…"else{
-    val title=name.trim().ifEmpty{parsed.host};runCatching{SecureLinks.save(context,title,url.trim());store.addSubscription(title)}.onSuccess{runtime.refresh(title);dismiss()}.onFailure{error="Не удалось сохранить подписку"}
+    val title=name.trim().ifEmpty{parsed.host};runCatching{SecureLinks.save(context,title,url.trim());store.addSubscription(title)}.onSuccess{runtime.refresh(title);onAdded();dismiss()}.onFailure{error="Не удалось сохранить подписку"}
    }
   }
-  if(nothing){NothingImportButton("Добавить",Modifier.fillMaxWidth(),primary=true){if(url.isBlank())error="Вставьте ссылку или ключ" else submit()};NothingImportButton("Отмена",Modifier.fillMaxWidth(),onClick=dismiss)}
+  if(hyper){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    FilledTonalButton(onClick=dismiss,modifier=Modifier.weight(1f).height(52.dp)){Txt("Отмена",size=16)}
+    Button(onClick={if(url.isBlank())error="Вставьте ссылку или ключ" else submit()},modifier=Modifier.weight(1f).height(52.dp)){Txt("Добавить",size=16,color=MaterialTheme.colorScheme.onPrimary)}
+   }
+  }else if(nothing){NothingImportButton("Добавить",Modifier.fillMaxWidth(),primary=true){if(url.isBlank())error="Вставьте ссылку или ключ" else submit()};NothingImportButton("Отмена",Modifier.fillMaxWidth(),onClick=dismiss)}
   else SubscriptionFormActions(url.isNotBlank(),dismiss,{submit()})
  }
- if(nothing)NothingImportSheet(dismiss,body)else SubscriptionFormDialog(dismiss,body)
+ if(hyper)ModalBottomSheet(onDismissRequest=dismiss,shape=RoundedCornerShape(topStart=34.dp,topEnd=34.dp),containerColor=MaterialTheme.colorScheme.surface,dragHandle=null){Column(Modifier.fillMaxWidth().imePadding().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp),content=body)}
+ else if(nothing)NothingImportSheet(dismiss,body)else SubscriptionFormDialog(dismiss,body)
 }
 
 @Composable fun ServerHub(store:UiStore,message:(String)->Unit){
@@ -144,6 +155,7 @@ import androidx.compose.ui.focus.onFocusChanged
  var reportServer by remember{mutableStateOf<Server?>(null)}
  var renameServer by remember{mutableStateOf<Server?>(null)};var jsonServer by remember{mutableStateOf<Server?>(null)}
  var editor by remember{mutableStateOf(false)};var edited by remember{mutableStateOf<Folder?>(null)};var menu by remember{mutableStateOf<Server?>(null)};var deleteServer by remember{mutableStateOf<Server?>(null)};var reorder by rememberSaveable{mutableStateOf(false)};var info by remember{mutableStateOf(false)}
+ var subscriptionMenu by remember{mutableStateOf<String?>(null)}
  val folder=store.folders.find{it.id==store.collection};val title=folder?.name?:if(store.collection=="favorites")"Избранное"else store.source
  val runtime=LocalVpnRuntime.current
  var dragId by remember{mutableStateOf<String?>(null)};var dragY by remember{mutableFloatStateOf(0f)};val density=LocalDensity.current
@@ -228,7 +240,7 @@ import androidx.compose.ui.focus.onFocusChanged
      val subscription=store.subscriptions.find{it.name==group}
      NothingSubscriptionCard(group,subscription,entries.size,open,runtime.refreshing==group,
       if(subscription!=null&&SecureLinks.load(store.appContext,group)!=null){{runtime.refresh(group)}}else null,
-      {collapsed=ArrayList(if(open)collapsed+group else collapsed-group)})
+      {collapsed=ArrayList(if(open)collapsed+group else collapsed-group)},if(subscription!=null){{subscriptionMenu=group}}else null)
     }
     if(open)items(entries,key={it.id}){s->
      NothingServerRow(s,s.id==store.selected,Modifier.animateItem(),{runtime.selectServer(s.id)}){
@@ -277,6 +289,7 @@ import androidx.compose.ui.focus.onFocusChanged
   store.folders.forEach{f->SettingRow(f.name,"${f.servers.size} серверов",onClick={store.text("collection",f.id);foldersPicker=false},trailing={SmallButton(Icons.Outlined.MoreHoriz,"Редактировать ${f.name}"){edited=f;editor=true;foldersPicker=false}})}
   Action("Создать папку",Modifier.fillMaxWidth()){edited=null;editor=true;foldersPicker=false}
  }
+ SubscriptionActions(store,subscriptionMenu,{subscriptionMenu=null})
  menu?.takeIf{nothingStyle}?.let{s->
   NothingDialog(nothingDisplayName(s.name),{menu=null}){
    val c=MaterialTheme.colorScheme
@@ -354,7 +367,7 @@ import androidx.compose.ui.focus.onFocusChanged
   }else{
    ExpressiveSegment("Режим",listOf("tun" to "TUN","both" to "TUN + SOCKS","proxy" to "SOCKS"),store.connectionOutput){if(it!="proxy"||!store.killSwitch)store.text("connectionOutput",it)else open("kill")}
    ExpressiveSegment("Маршрутизация",listOf("Авто" to "Авто","Полный" to "Всё в VPN","Обход РФ" to "Обход РФ","Белый список" to "Свои"),store.mode){store.text("mode",it)}
-   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value=if(LocalLook.current.nothing)"Nothing"else"Material",onClick={open("appearance")})}
+   Panel{SettingRow("Оформление",icon=Icons.Outlined.Palette,value=if(LocalLook.current.hyper)"HyperOS"else"Material",onClick={open("appearance")})}
    Txt("Сеть",size=15,bold=true)
    Panel{SettingRow("Маршрутизация",icon=Icons.Outlined.AltRoute,value=store.mode,onClick={open("tunnel")});Sep();SettingRow("DNS",icon=Icons.Outlined.Language,value=DnsProfiles.label(store),onClick={open("dns")});Sep();SettingRow("Подключение",icon=Icons.Outlined.PowerSettingsNew,value=store.backend,onClick={open("connection")});Sep();SettingRow("Раздача VPN",icon=Icons.Outlined.WifiTethering,onClick={open("lan-sharing")})}
    Panel{ExpertModeToggle(store);if(store.expert){Sep();SettingRow("Открыть подробные настройки",icon=Icons.Outlined.Tune,onClick={open("advanced")})}}
@@ -377,9 +390,7 @@ import androidx.compose.ui.focus.onFocusChanged
  val clipboard=LocalClipboardManager.current
  var dnsEditor by remember{mutableStateOf(false)};var dnsInput by remember{mutableStateOf(store.dnsAddress)}
  val title=mapOf("advanced" to "Подробные настройки","advanced/routing" to "Маршрутизация","advanced/connection" to "Подключение","advanced/dns" to "DNS","advanced/packets" to "Фрагментация и шумы","split" to "Раздельное туннелирование","apps" to "Приложения","kill" to "Kill switch","tunnel" to "Маршрутизация","dns" to "DNS","connection" to "Подключение","rules" to "Исключения","appearance" to "Оформление","diagnostics" to "Диагностика","home-style" to "Главный экран","spoofer" to "Спуфер","language" to "Язык","updates" to "Обновления","probe" to "Проверка серверов","controls" to "Управление VPN","lan-sharing" to "Раздача VPN","fonts" to "Шрифт","material-elements" to "Стиль Material 3","about" to "О приложении")[page]?:"Настройки"
- Column(Modifier.fillMaxSize()){
-  PageHeader(title,back=back)
-  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
+ val body:@Composable ColumnScope.()->Unit={
    when(page){
     "advanced/identity","advanced","advanced/routing","advanced/connection","advanced/dns","advanced/packets"->ExpertSettings(page,store){message("open:$it")}
     "lan-sharing"->LanSharingSettings(store)
@@ -403,12 +414,16 @@ import androidx.compose.ui.focus.onFocusChanged
     "rules"->RulesPage(store){message("services")}
     "diagnostics"->VpnDiagnostics(store)
    }
-  }
+ }
+ if(LocalLook.current.hyper)HyperDetailFrame(title,back,body)else Column(Modifier.fillMaxSize()){
+  PageHeader(title,back=back)
+  Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=body)
  }
  if(dnsEditor)AppDialog("Свой DNS",{dnsEditor=false}){AppField(dnsInput,{dnsInput=it},"IP или HTTPS-адрес","1.1.1.1");Action("Сохранить",Modifier.fillMaxWidth(),runCatching{DnsAddress.normalize(dnsInput)}.isSuccess){store.text("dnsAddress",DnsAddress.normalize(dnsInput));store.text("dns","Свой DNS");dnsEditor=false}}
 }
 
 @Composable fun RpcAppearance(store:UiStore,open:(String)->Unit={}){
+ if(LocalLook.current.hyper){HyperAppearanceSettings(store,open);return}
  if(LocalLook.current.nothing){NothingAppearance(store,open);return}
  if(!LocalLook.current.glass){MaterialAppearanceSettings(store,open);return}
 

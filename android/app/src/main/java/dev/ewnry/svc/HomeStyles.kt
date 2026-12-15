@@ -39,6 +39,7 @@ fun homeButtonShape(value:String,glass:Boolean):Shape=when(value){
 }
 
 @Composable fun ConnectionScreen(store:UiStore,tunnel:()->Unit,connect:()->Unit,servers:()->Unit={},add:(()->Unit)?=null){
+ if(LocalLook.current.hyper){HyperHome(store,connect,servers);return}
  if(LocalLook.current.nothing){NothingHome(store,tunnel,connect,servers,add);return}
  val style=homeStyle(store)
  if(!LocalLook.current.glass&&style=="expressive"){ExpressiveHome(store,tunnel,connect,servers,add);return}

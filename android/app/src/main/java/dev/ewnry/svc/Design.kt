@@ -37,7 +37,7 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.backdrop.shadow.InnerShadow
 import kotlin.math.*
 
-data class Look(val glass:Boolean=false,val dark:Boolean=false,val blur:Float=20f,val refraction:Float=16f,val material:String="Blur",val reduced:Boolean=false,val nothing:Boolean=false)
+data class Look(val glass:Boolean=false,val dark:Boolean=false,val blur:Float=20f,val refraction:Float=16f,val material:String="Blur",val reduced:Boolean=false,val nothing:Boolean=false,val hyper:Boolean=false)
 val LocalLook=staticCompositionLocalOf{Look()}
 val LocalSource=staticCompositionLocalOf<LayerBackdrop?>{null}
 val Inter:FontFamily @Composable get()=GlassFont
@@ -46,10 +46,10 @@ val Inter:FontFamily @Composable get()=GlassFont
  val context=LocalContext.current;val dark=when(store.theme){"light"->false;"dark"->true;else->isSystemInDarkTheme()}
  val base=if(dark)dynamicDarkColorScheme(context)else dynamicLightColorScheme(context)
  val colors=if(store.accent=="system")base else runCatching{val roles=com.google.android.material.color.MaterialColors.getColorRoles(android.graphics.Color.parseColor(store.accent),!dark);base.copy(primary=Color(roles.accent),onPrimary=Color(roles.onAccent),primaryContainer=Color(roles.accentContainer),onPrimaryContainer=Color(roles.onAccentContainer))}.getOrDefault(base)
- val nothing=store.design=="nothing";val glass=store.design=="glassy";val glassColors=if(store.accent=="system")colors.copy(primary=if(dark)Color(0xFF0A84FF)else Color(0xFF007AFF),onPrimary=Color.White)else colors;val scheme=if(nothing)nothingColors(dark)else if(glass)glassColors.copy(background=if(dark)Color(0xFF000000)else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerLow=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerHigh=if(dark)Color(0xFF242426)else Color(0xFFF8F8FC),surfaceContainerHighest=if(dark)Color(0xFF303033)else Color(0xFFE6E6EB),onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F),outline=if(dark)Color(0xFF64646B)else Color(0xFF9A9AA2))else colors
- val source=rememberLayerBackdrop();val look=Look(glass,dark,store.blur,store.refraction,store.liquid,store.reduceMotion,nothing)
+ val hyper=store.design=="hyperos";val nothing=store.design=="nothing";val glass=store.design=="glassy";val glassColors=if(store.accent=="system")colors.copy(primary=if(dark)Color(0xFF0A84FF)else Color(0xFF007AFF),onPrimary=Color.White)else colors;val scheme=if(hyper)hyperColors(dark)else if(nothing)nothingColors(dark)else if(glass)glassColors.copy(background=if(dark)Color(0xFF000000)else Color(0xFFF2F2F7),surface=if(dark)Color(0xFF111114)else Color.White,surfaceContainer=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerLow=if(dark)Color(0xFF1C1C1E)else Color.White,surfaceContainerHigh=if(dark)Color(0xFF242426)else Color(0xFFF8F8FC),surfaceContainerHighest=if(dark)Color(0xFF303033)else Color(0xFFE6E6EB),onSurface=if(dark)Color(0xFFF5F5F7)else Color(0xFF151518),onSurfaceVariant=if(dark)Color(0xFFA6A6AE)else Color(0xFF66666F),outline=if(dark)Color(0xFF64646B)else Color(0xFF9A9AA2))else colors
+ val source=rememberLayerBackdrop();val look=Look(glass,dark,store.blur,store.refraction,store.liquid,store.reduceMotion,nothing,hyper)
  val materialRevision=store.materialRevision
- val materialUi=remember(store,materialRevision,nothing){if(nothing)MaterialUi()else MaterialUi.read(store)}
+ val materialUi=remember(store,materialRevision,nothing,hyper){if(nothing||hyper)MaterialUi()else MaterialUi.read(store)}
  val chosenFont=rememberAppFont(store)
  val selectedFont=chosenFont
  CompositionLocalProvider(LocalAppFont provides selectedFont,LocalMaterialUi provides materialUi){
@@ -105,12 +105,14 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun Panel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
+ if(LocalLook.current.hyper){Column(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface),content=content);return}
  if(LocalLook.current.glass){Box(modifier){GGroup(content=content)};return}
  if(LocalLook.current.nothing){Column(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),content=content);return}
  MaterialPanel(modifier,content)
 }
 
 @Composable fun SettingRow(title:String,subtitle:String?=null,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,value:String?=null,onClick:(()->Unit)?=null,trailing:(@Composable ()->Unit)?=null){
+ if(LocalLook.current.hyper){HyperDetailRow(title,subtitle,value,icon!=null,onClick,trailing);return}
  if(LocalLook.current.nothing){NothingRow(title,subtitle,icon,value,onClick,trailing);return}
  if(LocalLook.current.glass){GRow(title,subtitle,icon,value,onClick,trailing);return}
  if(LocalMaterialUi.current.rows=="standard"){MaterialSettingRow(title,subtitle,icon,value,onClick,trailing);return}
@@ -125,6 +127,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 
 @Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit){AppSwitch(checked,onChange,true)}
 @Composable fun AppSwitch(checked:Boolean,onChange:(Boolean)->Unit,enabled:Boolean){
+ if(LocalLook.current.hyper){HyperSwitch(checked,"Переключатель",enabled,onChange);return}
  if(LocalLook.current.nothing){NothingToggle(checked,onChange,enabled);return}
  if(LocalLook.current.glass)GSwitch(checked,onChange,enabled)else Switch(checked,onChange,enabled=enabled)
 }
@@ -141,6 +144,7 @@ labelSmall=Typography().labelSmall.copy(fontFamily=Inter,fontSize=11.sp,lineHeig
 }
 
 @Composable fun LiquidNavigation(tab:Int,onChoose:(Int)->Unit){
+ if(LocalLook.current.hyper){HyperDock(tab,onChoose=onChoose);return}
  if(LocalLook.current.nothing){NothingDock(tab,onChoose);return}
  if(LocalLook.current.glass){RpcLiquidDock(tab,onChoose)}else{SvcMaterialDock(tab,onChoose)}
  return

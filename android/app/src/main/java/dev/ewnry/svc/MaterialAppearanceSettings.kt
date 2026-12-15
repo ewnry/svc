@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
    }
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
     DesignTile("Nothing",false,store.design=="nothing",Modifier.weight(1f)){store.text("design","nothing")}
-    Spacer(Modifier.weight(1f))
+    DesignTile("HyperOS",false,store.design=="hyperos",Modifier.weight(1f)){store.text("design","hyperos")}
    }
   }
   Column(verticalArrangement=Arrangement.spacedBy(10.dp)){

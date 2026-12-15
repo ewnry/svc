@@ -98,7 +98,7 @@ private val numerals=listOf(
 @Composable internal fun NothingAppearance(store:UiStore,open:(String)->Unit){
  Txt("Дизайн приложения",size=15,bold=true)
  Panel{
-  listOf("material" to "Material","glassy" to "Glassy","nothing" to "Nothing").forEachIndexed{i,(id,title)->
+  listOf("material" to "Material","glassy" to "Glassy","nothing" to "Nothing","hyperos" to "HyperOS").forEachIndexed{i,(id,title)->
    if(i>0)Sep();ChoiceRow(title,store.design==id,{store.text("design",id)})
   }
  }
@@ -678,7 +678,7 @@ private val NothingDoto=FontFamily(Font(R.font.nothing_doto,FontWeight.ExtraBold
  }
 }
 
-@Composable internal fun NothingSubscriptionCard(name:String,subscription:Subscription?,count:Int,open:Boolean,refreshing:Boolean,refresh:(()->Unit)?,toggle:()->Unit){
+@Composable internal fun NothingSubscriptionCard(name:String,subscription:Subscription?,count:Int,open:Boolean,refreshing:Boolean,refresh:(()->Unit)?,toggle:()->Unit,manage:(()->Unit)?=null){
  val c=MaterialTheme.colorScheme
  val usage=subscription?.usedBytes;val limit=subscription?.limitBytes?.takeIf{it>0}
  val info=buildList{if(usage!=null&&limit!=null)add("${formatTraffic(usage)} / ${formatTraffic(limit)}")else add("$count шт.");subscription?.expiresAt?.let{add(java.text.DateFormat.getDateInstance().format(java.util.Date(it)))}}.joinToString(" · ")
@@ -686,6 +686,7 @@ private val NothingDoto=FontFamily(Font(R.font.nothing_doto,FontWeight.ExtraBold
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
    Column(Modifier.weight(1f).clickable(role=Role.Button,onClick=toggle).padding(vertical=4.dp)){Txt(name,size=16,bold=true);NothingLabel(info)}
    if(refresh!=null)if(refreshing)Box(Modifier.size(40.dp),contentAlignment=Alignment.Center){AppActivityIndicator(Modifier.size(20.dp))}else NothingRoundButton(Icons.Outlined.Refresh,"Обновить $name",small=true,onClick=refresh)
+   if(manage!=null)NothingRoundButton(Icons.Outlined.MoreHoriz,"Управление подпиской",small=true,onClick=manage)
    NothingRoundButton(if(open)Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,if(open)"Свернуть $name"else"Раскрыть $name",small=true,onClick=toggle)
   }
   if(usage!=null&&limit!=null)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){

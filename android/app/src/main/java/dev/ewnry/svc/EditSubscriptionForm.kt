@@ -20,3 +20,16 @@ import androidx.compose.material3.MaterialTheme
   }
  }
 }
+
+@Composable internal fun SubscriptionActions(store:UiStore,name:String?,close:()->Unit,removed:(String)->Unit={}){
+ val runtime=LocalVpnRuntime.current
+ var editing by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf<String?>(null)}
+ var deleting by androidx.compose.runtime.remember{androidx.compose.runtime.mutableStateOf<String?>(null)}
+ name?.let{n->AppDialog(n,close){
+  if(SecureLinks.load(store.appContext,n)!=null)SettingRow("Обновить подписку",onClick={close();runtime.refresh(n)})
+  SettingRow("Изменить подписку",onClick={close();editing=n})
+  SettingRow("Удалить подписку",onClick={close();deleting=n})
+ }}
+ editing?.let{n->EditSubscriptionForm(store,n){editing=null}}
+ deleting?.let{n->RpcAlert(title="Удалить подписку?",message="Серверы и ссылка этой подписки будут удалены.",confirmLabel="Удалить",destructive=true,onDismiss={deleting=null},onConfirm={deleting=null;store.deleteSubscription(n);removed(n)})}
+}

@@ -59,36 +59,47 @@ class MainActivity:ComponentActivity(){
  val networkBack=remember{mutableStateListOf<String>()}
  fun goBack(){if(page in listOf("split","apps","rules","kill")&&networkBack.isNotEmpty()){page=networkBack.removeAt(networkBack.lastIndex);return};if(detailedReturn!=null&&!page.startsWith("advanced")){page=detailedReturn!!;detailedReturn=null;return};if(page.startsWith("advanced/")){page="advanced";return};if(page=="services"){page="rules";return};if(page.startsWith("appearance/"))page="appearance"else if(page.isNotEmpty())page=""else tab=0}
  BackHandler(page.isNotEmpty()||tab!=0){goBack()}
+ var hyperInput by remember{mutableStateOf<Pair<String,Boolean>?>(null)}
+ fun hyperTab(next:Int){hyperInput=null;tab=next}
+ fun hyperImport(action:String,owner:Int){
+  if(tab!=owner||page.isNotEmpty()||action !in setOf("paste","qr","manual"))return
+  val clipboard=appContext.getSystemService(android.content.ClipboardManager::class.java)
+  val initial=if(action=="paste")clipboard?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty() else ""
+  hyperInput=initial to (action=="qr")
+ }
  val look=LocalLook.current;val context=LocalContext.current
  LaunchedEffect(look.glass){if(!look.glass&&page.startsWith("appearance/"))page="appearance"}
  DisposableEffect(look.dark){val a=context as? ComponentActivity;a?.let{androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).apply{isAppearanceLightStatusBars=!look.dark;isAppearanceLightNavigationBars=!look.dark}};onDispose{}}
  val dockContent=com.kyant.backdrop.backdrops.rememberLayerBackdrop()
  val floatingDock=look.glass&&page.isEmpty()&&tab in 1..2
- val dockInset=if(floatingDock)110.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()else 0.dp
+ val hyperFloating=look.hyper&&page.isEmpty()&&store.product=="SVC"
+ val dockInset=if(hyperFloating)90.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()else if(floatingDock)110.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()else 0.dp
  Column(Modifier.fillMaxSize().statusBarsPadding()){
   if(look.glass&&page.isEmpty())RpcTopBar(store,tab,{page="tunnel"},{dialog="addSubscription"})
   Box(Modifier.weight(1f)){
-   Box(Modifier.fillMaxSize().padding(bottom=if(look.glass&&page.isEmpty()&&!floatingDock)94.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp).then(if(floatingDock)Modifier.layerBackdrop(dockContent,when(LocalRpcLook.current.optimization){2->33L;3->50L;else->0L})else Modifier)){
+   Box(Modifier.fillMaxSize().padding(bottom=if(look.glass&&page.isEmpty()&&!floatingDock)94.dp+WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp).then(if(floatingDock)Modifier.layerBackdrop(dockContent,when(LocalRpcLook.current.optimization){2->33L;3->50L;else->0L})else if(hyperFloating)Modifier.layerBackdrop(dockContent) else Modifier)){
    CompositionLocalProvider(LocalFloatingDockInset provides dockInset){
-   AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else if(look.nothing)(fadeIn(tween(220))+slideInVertically(tween(260)){it/28}) togetherWith fadeOut(tween(135)) else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
+   AnimatedContent(store.product to (if(page.isNotEmpty())page else "tab$tab"),transitionSpec={if(look.reduced)fadeIn(tween(0)) togetherWith fadeOut(tween(0))else if(look.hyper)(fadeIn(tween(350))+slideInVertically(tween(350)){it/70}) togetherWith fadeOut(tween(120)) else if(look.nothing)(fadeIn(tween(220))+slideInVertically(tween(260)){it/28}) togetherWith fadeOut(tween(135)) else (fadeIn(tween(180))+slideInHorizontally(tween(300)){it/12}) togetherWith (fadeOut(tween(120))+slideOutHorizontally(tween(220)){-it/16})},label="page transition"){(product,route)->
     when(route){
-     "tab0"->if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1},add={dialog="addSubscription"})
-     "tab1"->if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="connectFastest"->{tab=0;if(mock.state !in listOf("connected","connecting","stopping"))VpnLaunchRequest.connect()};action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
+     "tab0"->if(look.hyper&&product=="SVC")HyperHome(store,{toggleConnection()},{hyperTab(1)},open={page=it},add={hyperImport(it,0)})else if(product=="SDP")DpiHome(store,{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&!VpnControl.active()&&request!=null)permission.launch(request)else mock.toggle(store.selected)},{tab=1},{tab=2})else ConnectionScreen(store,{page="tunnel"},{val request=android.net.VpnService.prepare(appContext);if(store.needsVpnPermission&&mock.state!="connected"&&mock.state!="connecting"&&request!=null)permission.launch(request)else mock.toggle(store.selected)},servers={tab=1},add={dialog="addSubscription"})
+     "tab1"->if(look.hyper&&product=="SVC")HyperServers(store){hyperImport(it,1)}else if(product=="SDP")DpiStrategies(store)else ServerHub(store,{action->when{action=="connectFastest"->{tab=0;if(mock.state !in listOf("connected","connecting","stopping"))VpnLaunchRequest.connect()};action=="probeSettings"->page="probe";action=="ping"->mock.pingAll(store.visible(""));action=="refresh"->mock.refresh(store.source);action.startsWith("ping:")->mock.ping(action.substringAfter(":"));else->dialog=action}})
      "services"->ServiceCatalog(store){page="rules"}
-     "tab2"->if(product=="SDP")DpiSettings(store,{page=it})else RpcSettings(store,{page=it})
+     "tab2"->if(look.hyper&&product=="SVC")HyperSettings(store){page=it}else if(product=="SDP")DpiSettings(store,{page=it})else RpcSettings(store,{page=it})
      else->{if(look.glass&&route.startsWith("appearance")){Column(Modifier.fillMaxSize()){Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){GIconButton(Icons.Outlined.ChevronLeft,"Назад",{goBack()});Spacer(Modifier.weight(1f))};when(val sub=route.substringAfter("/","")){"Акцент"->GlassAccentSettings(LocalVpnRemote.current!!);"Главный экран"->Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)){GText("Главный экран",Modifier.padding(bottom=18.dp),size=34,weight=androidx.compose.ui.text.font.FontWeight.Bold);HomeStyleSettings(store)};"Обои"->GlassWallpaperSettings(LocalVpnRemote.current!!);else->GlassAppearance(LocalVpnRemote.current!!,sub){page="appearance/$it"}}}}else VpnDetails(if(route.startsWith("appearance/"))"appearance"else route,store,{goBack()},{if(it=="services")page="services"else if(it.startsWith("open:")){val next=it.removePrefix("open:");if(page in listOf("tunnel","split")&&next in listOf("split","apps","rules","kill"))networkBack.add(page);if(page.startsWith("advanced")&&!next.startsWith("advanced"))detailedReturn=page;page=next}else dialog=it})}
     }
    }
    }
    }
+   if(hyperFloating)Box(Modifier.align(Alignment.BottomCenter)){HyperDock(tab,dockContent){hyperTab(it)}}
    if(look.glass&&page.isEmpty())Box(Modifier.align(Alignment.BottomCenter)){CompositionLocalProvider(LocalDockContent provides if(floatingDock)dockContent else null){LiquidNavigation(tab){tab=it}}}
   }
-  if(page.isEmpty()&&!look.glass){
+  if(page.isEmpty()&&!look.glass&&!hyperFloating){
    if(look.nothing)NothingDock(tab,{tab=it},store.nothingDock,store.product=="SDP",mock.state,if(profilesReady)({toggleConnection()})else null)
    else LiquidNavigation(tab){tab=it}
   }else if(page.isNotEmpty())Spacer(Modifier.navigationBarsPadding())
  }
  if(mock.error.isNotEmpty())RpcAlert(title=connectionErrorTitle(mock.error)?:"Не удалось выполнить действие",message=if(connectionErrorTitle(mock.error)!=null)mock.error.substringAfter(10.toChar())else mock.error,confirmLabel="Понятно",onDismiss={mock.clearError()},onConfirm={mock.clearError()},alternativeLabel=if(mock.error.contains("сети")||mock.error.contains("DNS")||mock.error.contains("сервер"))"Настройки доступа к сети"else null,onAlternative={mock.clearError();runCatching{context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:${context.packageName}")))}})
+ hyperInput?.let{(initial,scan)->AddSubscription(store,{hyperInput=null},initial,scan,onAdded={hyperTab(1)})}
  when(dialog){
   "prototype"->RpcAlert(title="Подключение пока недоступно",message="Вы можете выбрать сервер и настроить подключение.",confirmLabel="Понятно",onDismiss={dialog=null},onConfirm={dialog=null})
   "addSubscription"->if(ImportIntent.manual)ManualServerForm(store,{dialog=null;ImportIntent.manual=false},"")else AddSubscription(store,{dialog=null;ImportIntent.value="";ImportIntent.scan=false},ImportIntent.value,ImportIntent.scan)
@@ -154,7 +165,7 @@ class MainActivity:ComponentActivity(){
  Canvas(Modifier.fillMaxWidth().height(12.dp).semantics{contentDescription=L10n.text("Подключение")}){val path=Path();for(x in 0..size.width.toInt() step 2){val y=size.height/2+sin(x/size.width*PI.toFloat()*6+phase)*3.dp.toPx();if(x==0)path.moveTo(0f,y)else path.lineTo(x.toFloat(),y)};drawPath(path,c.primary,style=androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(),cap=StrokeCap.Round))}
 }
 
-@Composable fun Flag(flag:String){val code=remember(flag){if(flag.length==2&&flag.all{it.isLetter()})flag.lowercase()else{val points=flag.codePoints().toArray();if(points.size==2&&points.all{it in 0x1F1E6..0x1F1FF})points.map{('a'.code+it-0x1F1E6).toChar()}.joinToString("")else null}};val context=LocalContext.current;Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha=.06f)),contentAlignment=Alignment.Center){if(code!=null){val res=remember(code){context.resources.getIdentifier("flag_$code","drawable",context.packageName)};if(res!=0)Image(androidx.compose.ui.res.painterResource(res),null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Crop)}else VIcon(Icons.Outlined.Public,null,Modifier.size(20.dp))}}
+@Composable fun Flag(flag:String,size:androidx.compose.ui.unit.Dp=32.dp){val code=remember(flag){if(flag.length==2&&flag.all{it.isLetter()})flag.lowercase()else{val points=flag.codePoints().toArray();if(points.size==2&&points.all{it in 0x1F1E6..0x1F1FF})points.map{('a'.code+it-0x1F1E6).toChar()}.joinToString("")else null}};val context=LocalContext.current;Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha=.06f)),contentAlignment=Alignment.Center){if(code!=null){val res=remember(code){context.resources.getIdentifier("flag_$code","drawable",context.packageName)};if(res!=0)Image(androidx.compose.ui.res.painterResource(res),null,Modifier.fillMaxSize(),contentScale=androidx.compose.ui.layout.ContentScale.Crop)}else VIcon(Icons.Outlined.Public,null,Modifier.size(20.dp))}}
 
 @Composable fun ServerPage(store:UiStore,message:(String)->Unit){
  var query by rememberSaveable{mutableStateOf("")};var showSort by remember{mutableStateOf(false)};var showSource by remember{mutableStateOf(false)};var editOrder by rememberSaveable{mutableStateOf(false)}
@@ -197,17 +208,6 @@ class MainActivity:ComponentActivity(){
 @Composable fun CollectionChip(label:String,selected:Boolean,onClick:()->Unit){
  if(!LocalLook.current.glass){FilterChip(selected,onClick,label={LocalizedText(label)});return}
  Box(Modifier.chrome(CircleShape).background(if(selected)MaterialTheme.colorScheme.primary.copy(alpha=.16f)else Color.Transparent,CircleShape).clip(CircleShape).clickable(onClick=onClick).padding(horizontal=15.dp,vertical=10.dp)){Txt(label,size=13,bold=selected,color=if(selected)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)}
-}
-
-@Composable fun FolderEditor(store:UiStore,folder:Folder?,dismiss:()->Unit){
- var name by remember(folder){mutableStateOf(folder?.name?:"")};var members by remember(folder){mutableStateOf(folder?.servers?:emptyList())}
- AppDialog(if(folder==null||folder.id.isEmpty())"Новая папка"else "Изменить папку",dismiss){
-  AppField(name,{name=it},"Название","Например, для работы")
-  Txt("Серверы из любых подписок",size=12,secondary=true)
-  Column(Modifier.heightIn(max=260.dp).verticalScroll(rememberScrollState())){demoServers.forEach{s->ChoiceRow(s.name,s.id in members,{members=if(s.id in members)members-s.id else members+s.id})}}
-  Action("Сохранить",Modifier.fillMaxWidth(),name.isNotBlank()){store.saveFolder(folder?.id?.takeIf{it.isNotEmpty()},name,members);dismiss()}
-  if(folder!=null&&folder.id.isNotEmpty())TextButton({store.removeFolder(folder.id);dismiss()}){LocalizedText("Удалить папку",color=MaterialTheme.colorScheme.error)}
- }
 }
 
 @Composable fun SettingsPage(store:UiStore,open:(String)->Unit){
@@ -270,7 +270,7 @@ class MainActivity:ComponentActivity(){
  Column(modifier.clip(RoundedCornerShape(26.dp)).clickable(onClick=onClick).border(if(selected)2.dp else 1.dp,if(selected)c.primary else c.outlineVariant,RoundedCornerShape(26.dp)).padding(12.dp)){
   val nothing=title=="Nothing";val nc=nothingColors(LocalLook.current.dark)
   Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(16.dp)).background(if(nothing)Brush.linearGradient(listOf(nc.background,nc.background))else if(glass)Brush.linearGradient(listOf(Color(0xFFA8B9E0),Color(0xFFE7DDEB),Color(0xFF779BDB)))else Brush.linearGradient(listOf(c.surfaceContainerHigh,c.surfaceContainerHigh))),contentAlignment=Alignment.Center){
-   Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
+   if(title=="HyperOS")HyperPreview() else Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
     if(nothing)Box(Modifier.size(52.dp).border(1.dp,nc.onSurface,CircleShape),contentAlignment=Alignment.Center){NothingIcon(Icons.Outlined.PowerSettingsNew,null,Modifier.size(26.dp),nc.onSurface)}
     else Box(Modifier.size(52.dp).background(if(glass)Color.White.copy(alpha=.4f)else c.primaryContainer,if(glass)CircleShape else RoundedCornerShape(18.dp)),contentAlignment=Alignment.Center){VIcon(Icons.Outlined.PowerSettingsNew,null,Modifier.size(26.dp),if(glass)Color(0xFF334F7A)else c.onPrimaryContainer)}
     Box(Modifier.width(86.dp).height(20.dp).background(if(nothing)nc.onSurface else if(glass)Color.White.copy(alpha=.45f)else c.surface,CircleShape))
